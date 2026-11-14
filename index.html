@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AFrame 演示壳 v7 · 使用动线（v1.2.0 · 10/30 更新）</title>
+<title>AFrame 演示壳 v8 · 使用动线（v1.2.0 · 11/13 更新）</title>
 <style>
 /* ══ 舞台内 mock 样式（全部 m- 前缀，token 抄 aframe-frontend globals.css 暗色）══ */
 .stage{--bg:#060607;--bge:#0A0A0C;--s1:#111114;--s2:#1A1A1E;--s3:#27272A;--bd:rgba(255,255,255,.10);--bds:rgba(255,255,255,.18);--fg:#FCFCFC;--mu:#A1A1AA;--mu2:#71717A;--ac:#0485F7;--acs:rgba(4,133,247,.20);--ok:#17C964;--warn:#F7B750;--dg:#DB3B3E;--or:#FF8A3D;--vi:#8b5cf6}
@@ -1314,6 +1314,31 @@ kbd{display:inline-flex;min-width:18px;height:18px;align-items:center;justify-co
 .d7-merge{margin-left:10px}
 .d7-nosubhint .d7-verlnk{color:var(--ac);text-decoration:underline;cursor:pointer}
 .d7-demosrt{display:flex;width:max-content;height:28px;margin:12px auto 0;cursor:pointer}
+
+/* v8：同步页勾不了的原因、说明卡、资产类型分档、覆盖说明；团队页子团队 */
+.d8-namecell{display:flex;flex-direction:column;gap:2px;min-width:0;position:relative}
+.d8-why{position:relative;z-index:2;background:var(--bg,#0b0c0f);padding-right:6px;align-self:flex-start;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:#ff8a8a;cursor:pointer;white-space:nowrap}
+.d8-why i{font-style:normal;color:var(--mu);border:1px solid var(--bd);border-radius:4px;padding:0 4px;margin-left:2px}
+.d8-why.hint{color:#e7b450;cursor:default}
+.d-astable .tr{height:auto;min-height:44px;overflow:visible}
+.d8-card{position:absolute;left:170px;bottom:-10px;z-index:30;width:340px;background:var(--s1,#15171c);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55);white-space:normal;font-size:11.5px;line-height:1.6;cursor:default}
+.d8-card .hd{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:8px}
+.d8-card .blk{border-top:1px solid var(--bd);padding:8px 0}
+.d8-card ul{margin:4px 0 4px 16px;padding:0}
+.d8-card p{margin:4px 0 8px;color:var(--mu)}
+.d8-atabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 8px;font-size:11px}
+.d8-atabs span{padding:3px 9px;border-radius:99px;border:1px solid var(--bd);color:var(--mu);white-space:nowrap}
+.d8-atabs span[data-act]{cursor:pointer}
+.d8-atabs span.on{background:var(--s3,#262a33);color:var(--fg,#fff)}
+.d8-atabs i{font-style:normal;opacity:.7}
+.d8-ow{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mu);padding:8px 14px 0}
+.d8-stwrap{padding:18px 22px;display:grid;gap:12px}
+.d8-stwrap .row{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.d8-stwrap h2{margin:0 0 4px;font-size:15px}
+.d8-stwrap p{margin:0;font-size:12px;color:var(--mu);max-width:560px;line-height:1.7}
+.d8-st{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
+.d8-st b{display:block;font-size:13px}
+.d8-st small{color:var(--mu);font-size:11px}
 
 </style>
 </head>
@@ -5873,6 +5898,156 @@ introOverlay = function(){
   var h = _introOverlayV6();
   h = h.replace(/<h1>AFrame 演示壳 · [^<]*<\/h1><p>[\s\S]*?<\/p>/, '<h1>AFrame 演示壳 · ' + APP_VER + ' · 10 月 30 日更新</h1><p>这是一个<b>可以随便点的假环境</b>：界面和按钮跟 2026-10-30 发版后的正式环境一样。新同事用<b>公司邮箱（@crazymaplestudio.com）</b>注册，注册完直接通过，不用等审批。</p>');
   return h.replace('带「本版新增 / 本版有更新」标记的是相对 9 月 30 日版有变化的动线。', '带「本版新增 / 本版有更新」标记的是相对 10 月 23 日版有变化的动线。');
+};
+
+</script>
+<script>
+/* ══ v8（对齐 2026-11-13 正式环境）：同步前检查字幕与规格 / 勾不了的原因写在文件名下 / 资产类型分档 / 传错可覆盖 /
+   定稿后提示去同步 / 主团队 + 子团队 / 项目页「团队项目」页签 ══ 赋值式覆盖，v1–v7 原样不动 */
+STORE_KEY = 'aframe-mock-shell-v12-sync-check';
+var CPP_SPEC_HOW = 'CPP 会拒收这样的视频。按要求重新导出（H.264，码率 ≥ 8 Mbps，帧率 ≥ 8 fps，分辨率不低于 1080×1920，时长 ≥ 3 秒），去网盘把它上传为这一集的新版本并定稿，再回来同步。';
+var SUBQC_HOW = 'CPP 会拒收这样的字幕。去审片页按上面改好再回来同步；已定稿的视频要先取消定稿才能改字幕。';
+var ATABS = ['全部', '无嵌入字幕', '有嵌入字幕', '无BGM版本', '成片未切集', '海报', '过程文件', '其它', '无'];
+
+/* ── 数据：三集已定稿的样例（规格不达标 / 字幕不合上架要求 / 只有建议项）+ 两个子团队 ── */
+var _seedV7 = seed;
+seed = function(){
+  var st = _seedV7();
+  st.folders.push({ id: 'f8', pid: 'p2', name: '待同步', parent: null, created: '2026-11-10 10:00' });
+  st.episodes.push({ id: 'e27', pid: 'p2', ep: 6, title: 'EP06 夜航', status: 'approved', mentioned: true, created: '2026-11-10 10:05', versions: [
+    { id: 'v27', label: 'V1', cur: true, name: 'EP06_夜航.mp4', folderId: 'f8', dur: 88, size: '96 MB', srcType: 'original', time: '2026-11-10 10:05', specBad: ['码率 2.2 Mbps，CPP 要求 ≥ 8.0 Mbps', '分辨率 720×1280，CPP 要求不低于 1080×1920'] }], comments: [] });
+  st.episodes.push({ id: 'e28', pid: 'p2', ep: 7, title: 'EP07 回声', status: 'approved', mentioned: true, created: '2026-11-10 10:12', versions: [
+    { id: 'v28', label: 'V1', cur: true, name: 'EP07_回声.mp4', folderId: 'f8', dur: 96, size: '688 MB', srcType: 'original', time: '2026-11-10 10:12', subQc: ['【字幕切分】第 2 条 72 字，超过上限 54 字', '【SDH字幕、拟声词】第 3 条含拟声词 [sigh]', '【SRT 文件时间轴】第 24 条结束于 01:38.00，超出视频总时长 01:36.00'] }], comments: [] });
+  st.episodes.push({ id: 'e29', pid: 'p2', ep: 8, title: 'EP08 灯火', status: 'approved', mentioned: true, created: '2026-11-10 10:20', versions: [
+    { id: 'v29', label: 'V1', cur: true, name: 'EP08_灯火.mp4', folderId: 'f8', dur: 92, size: '701 MB', srcType: 'original', time: '2026-11-10 10:20', subHint: 2 }], comments: [] });
+  st.subTeams = [{ id: 'st1', name: '剪辑一组', n: 3, projects: 1 }, { id: 'st2', name: '后期二组', n: 2, projects: 0 }];
+  return st;
+};
+function v8Defaults(S0){ if (!S0.subTeams) S0.subTeams = [{ id: 'st1', name: '剪辑一组', n: 3, projects: 1 }, { id: 'st2', name: '后期二组', n: 2, projects: 0 }]; var ui = S0.ui; ui.whyKey = null; if (!ui.atab) ui.atab = '全部'; if (!ui.projTab) ui.projTab = 'all'; }
+var _loadV7 = load;
+load = function(){ _loadV7(); if (S && S.ui) v8Defaults(S); };
+
+/* ── 资产同步管理：勾不了的原因 ── */
+function syncBlockers(r){
+  var b = [];
+  if (r.kind === 'video'){
+    if (r.status !== 'approved') b.push({ s: '未定稿', w: '还没定稿', h: '只有定稿的视频能同步到 CPP。去审片页，在右上角点「定稿」。', a: '去审片页定稿' });
+    if (r.v.specBad) b.push({ s: '不符合 CPP 规格', w: '不符合 CPP 的资源规格', list: r.v.specBad, h: CPP_SPEC_HOW, a: '去网盘上传新版本' });
+    if (r.v.subQc) b.push({ s: '字幕不符合上架要求', w: '字幕不符合 CPP 上架要求', list: r.v.subQc, h: SUBQC_HOW, a: '去审片页修改' });
+  } else if (!r.canPick) b.push({ s: '未选资产类型', w: '还没选资产类型', h: '资产类型决定它进 CPP 的哪个板块。在左栏这一行的「资产类型」里选。', a: '在本行选择' });
+  return b;
+}
+var _syncRowsV3 = syncRows;
+syncRows = function(p){
+  return _syncRowsV3(p).map(function(r){ r.blk = syncBlockers(r); if (r.kind === 'video' && r.status === 'approved' && r.blk.length){ r.canPick = false; r.why = r.blk[0].s; } return r; });
+};
+var _syncRowsFilteredV3 = syncRowsFiltered;
+syncRowsFiltered = function(p, sy){
+  var rows = _syncRowsFilteredV3(p, sy); var t = S.ui.atab;
+  return !t || t === '全部' ? rows : rows.filter(function(r){ return (r.asset || '无') === t; });
+};
+function whyCard(r){
+  var b = r.blk;
+  return '<div class="d8-card"' + hot('sync-why-card') + '><b class="hd">' + ic('info', 'sm') + (b.length > 1 ? '这一项现在不能同步（' + b.length + ' 个原因）' : '这一项现在不能同步') + '</b>'
+    + b.map(function(x){ return '<div class="blk"><b>' + E(x.w) + '</b>' + (x.list ? '<ul>' + x.list.map(function(l){ return '<li>' + E(l) + '</li>'; }).join('') + '</ul>' : '') + '<p>' + E(x.h) + '</p><span class="m-btn" style="height:26px;font-size:11px"' + act('whyGo') + '>' + E(x.a) + ' ↗</span></div>'; }).join('') + '</div>';
+}
+function atabBar(rows, clickable){
+  return '<div class="d8-atabs"' + (clickable ? hot('sync-atabs') : '') + '>' + ATABS.map(function(t){
+    var n = t === '全部' ? rows.length : rows.filter(function(r){ return (r.asset || '无') === t; }).length;
+    return '<span' + (clickable && S.ui.atab === t ? ' class="on"' : (!clickable && t === '全部' ? ' class="on"' : '')) + (clickable ? act('syncATab', t) : '') + '>' + t + ' <i>' + n + '</i></span>'; }).join('') + '</div>';
+}
+var _pageAssetsSyncV3 = pageAssetsSync;
+pageAssetsSync = function(){
+  var p = proj(); var h = _pageAssetsSyncV3(); if (!p || S.page !== 'assetsSync') return h;
+  var all = syncRows(p); var firstBlk = true;
+  all.forEach(function(r){
+    var key = syncRowKey(r); var b = r.blk || [];
+    var cell = '<span class="trunc" title="' + E(r.name) + '">' + E(r.name) + '</span>';
+    var extra = '';
+    if (b.length){ extra = '<small class="d8-why"' + act('syncWhy', key) + (r.kind === 'video' && r.status === 'approved' && firstBlk ? hot('sync-why-1') : '') + ' title="点开看原因和改法">' + ic('info', 'xs') + E(b[0].s) + (b.length > 1 ? '<i>另 ' + (b.length - 1) + ' 项</i>' : '') + '</small>' + (S.ui.whyKey === key ? whyCard(r) : ''); if (r.kind === 'video' && r.status === 'approved') firstBlk = false; }
+    else if (r.kind === 'video' && r.v.subHint) extra = '<small class="d8-why hint" title="这些不在上架要求里，不影响同步。">' + ic('info', 'xs') + '字幕有 ' + r.v.subHint + ' 项建议修改</small>';
+    if (extra && h.indexOf(cell) >= 0) h = h.replace(cell, '<span class="d8-namecell">' + cell + extra + '</span>');
+  });
+  var picked = Object.keys((S.ui.sync || {}).picked || {}).filter(function(k){ return S.ui.sync.picked[k]; }).map(function(k){ return all.filter(function(r){ return syncRowKey(r) === k; })[0]; }).filter(Boolean);
+  h = h.replace('<div class="m-table d-sync d-astable">', atabBar(all, true) + '<div class="m-table d-sync d-astable">');
+  h = h.replace('<div class="m-table d-sync d-aspicked">', atabBar(picked, false) + '<div class="m-table d-sync d-aspicked">');
+  h = h.replace('<div class="d-asbar">', '<div class="d8-ow"' + hot('sync-overwrite') + '>' + ic('info', 'xs') + '传错了？在同一 IPID 下重新同步可直接覆盖原同步文件。</div><div class="d-asbar">');
+  return h;
+};
+
+/* ── 定稿后的提示多一句：可以去同步了（正式环境里「资产同步管理」四个字可以点） ── */
+var _toastV7 = toast;
+toast = function(t){
+  if (typeof t === 'string' && /定稿/.test(t) && !/取消定稿|退回|申请|不能定稿|最多定稿/.test(t) && S.role !== 'reviewer' && t.indexOf('资产同步管理') < 0) t = t + ' · 可以前往资产同步管理同步到 CPP';
+  return _toastV7(t);
+};
+
+/* ── 团队页：子团队页签 ── */
+function subTeamView(t){
+  var rows = S.subTeams.map(function(x, i){ return '<article class="d8-st"' + hot('subteam-' + (i + 1)) + '><div><b>' + E(x.name) + '</b><small>' + x.n + ' 人 · 用于 ' + x.projects + ' 个项目</small></div><span class="m-btn" style="height:26px;font-size:11px">' + ic('plus', 'xs') + '添加成员</span></article>'; }).join('');
+  return '<div class="d8-stwrap"><div class="row"><div><h2>子团队</h2><p>子团队是团队内部的一份名单，用来一次把一批人放进项目的可见范围。它不是另一个团队，没有角色，也没有自己的项目。</p></div><span class="m-btn pri" style="height:28px;font-size:11px"' + hot('subteam-new') + act('subTeamNew') + '>' + ic('plus', 'xs') + '新建子团队</span></div>' + rows + '</div>';
+}
+var _teamDashV7 = teamDash;
+teamDash = function(t){ return S.ui.teamTab === 'sub' ? subTeamView(t) : _teamDashV7(t); };
+var _pageTeamV7 = pageTeam;
+pageTeam = function(){
+  var h = _pageTeamV7();
+  return h.replace(' style="cursor:pointer">权限详情</span></div>', ' style="cursor:pointer">权限详情</span><span' + (S.ui.teamTab === 'sub' ? ' class="on"' : '') + act('teamTab', 'sub') + hot('team-tab-sub') + ' style="cursor:pointer">子团队</span></div>');
+};
+
+/* ── 项目页：「团队成员」页签改名「团队项目」，三个页签悬停有说明；卡片上「参与方式」改叫「项目来源」 ── */
+var _pageProjectsV7 = pageProjects;
+pageProjects = function(){
+  var h = _pageProjectsV7();
+  h = h.replace('<span class="on">全部</span><span>团队成员</span><span>受邀审阅</span>', '<span class="on" title="你能看到的所有项目">全部</span><span title="你所在团队的项目"' + hot('proj-tab-team') + act('projTabSeen') + ' style="cursor:pointer">团队项目</span><span title="其他团队邀请你来审的项目">受邀审阅</span>');
+  h = h.split('<span>参与方式</span><b class="ok" title="你是这个项目所属团队的成员">团队成员</b>').join('<span>项目来源</span><b class="ok" title="你所在团队的项目">团队项目</b>');
+  h = h.split('<span>参与方式</span><b class="info"').join('<span>项目来源</span><b class="info"');
+  h = h.replace('title="按参与方式筛选"', 'title="按项目来源筛选"');
+  return h;
+};
+
+var _A7 = Object.assign({}, A);
+Object.assign(A, {
+  syncWhy: function(key){ S.ui.whyKey = S.ui.whyKey === key ? null : key; if (S.ui.whyKey){ flag('whyOpened'); var p = proj(); var r = syncRows(p).filter(function(x){ return syncRowKey(x) === key; })[0]; if (r && r.v && r.v.subQc) flag('whySubQc'); } },
+  syncATab: function(t){ S.ui.atab = t; S.ui.whyKey = null; if (t !== '全部') flag('atabPicked'); },
+  whyGo: function(){ S.ui.whyKey = null; toast('演示壳里先不跳转；正式环境里会直接打开对应的页面'); flag('whyGo'); },
+  teamTab: function(k){ _A7.teamTab(k); if (k === 'sub') flag('subTabSeen'); },
+  subTeamNew: function(){ var n = S.subTeams.length + 1; S.subTeams.push({ id: 'st' + n, name: '新子团队 ' + n, n: 0, projects: 0 }); flag('subTeamNew'); toast('已新建子团队；把一起做项目的人放进来，建项目时就能整组选中'); },
+  projTabSeen: function(){ flag('projTabSeen'); toast('团队项目：你所在团队的项目'); },
+  openSyncV3: function(pid){ _A7.openSyncV3(pid); S.ui.atab = '全部'; S.ui.whyKey = null; }
+});
+
+/* ── 新手任务 ── */
+ROLE_DESC.admin = ROLE_DESC.admin + '、同步前看哪几集会被 CPP 打回、子团队';
+GUIDE.forEach(function(f){ delete f.upd; });
+(function(){ var g = guideByK('16'); g.upd = 'changed';
+  g.steps[3].hint = '左边文件列表一个文件一行，顶部可搜文件名、按「已定稿 / 最新版本 / 有无字幕文件」筛选，表格上方多了一排<b>资产类型分档</b>。<b>只有已定稿、规格和字幕都合要求的视频能勾</b>，勾不了的原因直接写在文件名下面（动线 34）；资料要先选资产类型。勾上 EP03 那行，右栏出现「被选中的文件」';
+  g.steps[4].hint = g.steps[4].hint.replace('点右下角 <b>开始同步</b>（勾错了点「清空」）。', '点右下角 <b>开始同步</b>（勾错了点「清空」）。按钮上方写着「传错了？在同一 IPID 下重新同步可直接覆盖原同步文件」，传错不用找人删。'); })();
+(function(){ var g = guideByK('1'); g.upd = 'changed'; g.title = g.title.replace('参与方式', '项目来源');
+  g.steps.forEach(function(st){ if (typeof st.hint === 'string') st.hint = st.hint.replace('「<b>参与方式</b>」', '「<b>项目来源</b>」').replace('<b>团队成员</b>（你在它所属的团队里）', '<b>团队项目</b>（你所在团队的项目）'); }); })();
+(function(){ var g = guideByK('15'); g.upd = 'changed'; var s = g.steps[g.steps.length - 1];
+  s.hint = s.hint + '。<b>11 月 13 日起</b>：同一个人名下的多个团队已经合并成一个主团队，原来的团队在「子团队」页签里，名字不变（动线 35）；原团队的邀请链接已失效，要在主团队重新生成'; })();
+GUIDE.push({ k: '34', upd: 'new', role: 'admin', title: '同步前自检：哪几集会被 CPP 打回，先告诉你', steps: [needRole('admin'),
+  { hint: '点左侧 <b>项目</b>，《北纬三十度》卡右下角 <b>…</b> → <b>资产同步管理</b>。以前同步到 CPP 才被拦、两边重传；现在定稿后系统先按 CPP 的收片要求查一遍', hot: function(s){ return s.page === 'assetsSync' ? 'sync-why-1' : s.ui.menu && s.ui.menu.type === 'proj' ? 'menu-sync' : s.page === 'projects' ? 'proj-more-2' : 'nav-projects'; }, done: function(s){ return s.page === 'assetsSync'; } },
+  { hint: '勾不了的行，<b>原因直接写在文件名下面</b>：未定稿、不符合 CPP 规格、字幕不符合上架要求……不止一条时后面写「另 N 项」。点 <b>EP06_夜航</b> 下面的「<b>不符合 CPP 规格</b>」，弹出说明卡：写明「码率 2.2 Mbps，CPP 要求 ≥ 8.0 Mbps」和重新导出的要求', hot: function(s){ return 'sync-why-1'; }, done: function(s){ return !!RF(s).whyOpened; } },
+  { hint: '再点 <b>EP07_回声</b> 下面的「<b>字幕不符合上架要求</b>」：逐条列出<b>第几条、什么问题</b>——单条超过 54 字、含 [sigh] 这类音效标注、最后一条超出视频时长。按提示去审片页改好（已定稿的要先取消定稿），回来就能勾。<b>EP08_灯火</b> 写的是「字幕有 2 项建议修改」：那是建议，不影响同步', hot: function(s){ return 'sync-row-1'; }, done: function(s){ return !!RF(s).whySubQc; } },
+  { hint: '表格上方是<b>资产类型分档</b>：全部 / 无嵌入字幕 / 有嵌入字幕 / 无BGM版本 / 成片未切集 / 海报 / 过程文件 / 其它 / 无，每档带数量。点任意一档，只看这一类的文件，选错类型一眼能看到', hot: 'sync-atabs', done: function(s){ return !!RF(s).atabPicked; } },
+  { hint: '右栏底部写着「<b>传错了？在同一 IPID 下重新同步可直接覆盖原同步文件</b>」：传错不用找人删，把对的文件重新同步一次就行。另外，<b>定稿成功的提示里多了一句「可以前往资产同步管理同步到 CPP」</b>，正式环境里点那四个字直接到这一页。点回「<b>全部</b>」这一档收尾', hot: 'sync-atabs', done: function(s){ return !!RF(s).atabPicked && s.ui.atab === '全部'; } }] });
+GUIDE.push({ k: '35', upd: 'new', role: 'admin', title: '主团队和子团队：名下只有一个主团队，原来的团队变成子团队', steps: [needRole('admin'),
+  { hint: '点左侧 <b>团队</b>。11 月 13 日起，同一个人名下的多个团队已经<b>合并成一个主团队</b>，CMP 派单都只进这个主团队。<b>项目都在，谁能看到什么没有变</b>', hot: 'nav-team', done: function(s){ return s.page === 'team'; } },
+  { hint: '点中间的「<b>子团队</b>」页签：原来的团队都在这里，<b>名字不变</b>。子团队只是一份名单，用来一次把一批人放进项目的可见范围；它没有角色，也没有自己的项目——<b>项目不发给它，它就看不到</b>', hot: 'team-tab-sub', done: function(s){ return !!RF(s).subTabSeen; } },
+  { hint: '点「<b>新建子团队</b>」，再把一起做项目的人放进来。之后新建或编辑项目时，在「项目可见范围」里选「仅项目成员可见」，直接<b>勾子团队</b>，不用一个个勾成员。新建的项目默认只有项目成员看得到', hot: 'subteam-new', done: function(s){ return !!RF(s).subTeamNew; } }] });
+GUIDE.push({ k: '36', upd: 'new', role: 'maker', title: '项目页：「团队项目」页签、按 IPID / 制片代号搜、进不来知道找谁', steps: [needRole('maker'),
+  { hint: '点左侧 <b>项目</b>。顶部三个页签是「全部 / <b>团队项目</b> / 受邀审阅」（原来叫「团队成员」），鼠标停上去有一句说明。点一下「<b>团队项目</b>」', hot: function(s){ return s.page === 'projects' ? 'proj-tab-team' : 'nav-projects'; }, done: function(s){ return !!RF(s).projTabSeen; } },
+  { hint: '项目卡片上那一行也改叫「<b>项目来源</b>」。正式环境里，项目列表的搜索框现在除了项目名和团队名，也能按 <b>IPID、制片代号</b> 搜（输一部分也行）。从 CMP 链接点进来没有权限时，页面会写明「请联系团队负责人 某某（邮箱）把你拉进团队」，不用再猜是不是链接坏了。团队没开下载时，下载入口是灰的，并写着「团队未开启下载，可联系所有者开启」。看完点左侧 <b>待办</b> 收尾', hot: 'nav-todos', done: function(s){ return !!RF(s).projTabSeen && s.page !== 'projects'; } }] });
+updPill = function(f){ return f.upd === 'new' ? '<span class="g-upd new" title="本版新增的动线">本版新增</span>' : f.upd === 'changed' ? '<span class="g-upd chg" title="相对 10 月 30 日版有交互变化的动线">本版有更新</span>' : ''; };
+var _dockV7 = dock;
+dock = function(){ return _dockV7().replace('title="相对 10 月 23 日版（演示壳 v6）"', 'title="相对 10 月 30 日版（演示壳 v7）"'); };
+var _introOverlayV7 = introOverlay;
+introOverlay = function(){
+  var h = _introOverlayV7();
+  h = h.replace(' · 10 月 30 日更新</h1>', ' · 11 月 13 日更新</h1>').replace('界面和按钮跟 2026-10-30 发版后的正式环境一样', '界面和按钮跟 2026-11-13 发版后的正式环境一样');
+  return h.replace('带「本版新增 / 本版有更新」标记的是相对 10 月 23 日版有变化的动线。', '带「本版新增 / 本版有更新」标记的是相对 10 月 30 日版有变化的动线。');
 };
 
 document.addEventListener('DOMContentLoaded', boot);
