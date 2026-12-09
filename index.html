@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AFrame 演示壳 v8 · 使用动线（v1.2.0 · 11/13 更新）</title>
+<title>AFrame 使用说明书（12/03 更新）</title>
 <style>
 /* ══ 舞台内 mock 样式（全部 m- 前缀，token 抄 aframe-frontend globals.css 暗色）══ */
 .stage{--bg:#060607;--bge:#0A0A0C;--s1:#111114;--s2:#1A1A1E;--s3:#27272A;--bd:rgba(255,255,255,.10);--bds:rgba(255,255,255,.18);--fg:#FCFCFC;--mu:#A1A1AA;--mu2:#71717A;--ac:#0485F7;--acs:rgba(4,133,247,.20);--ok:#17C964;--warn:#F7B750;--dg:#DB3B3E;--or:#FF8A3D;--vi:#8b5cf6}
@@ -6053,5 +6053,68 @@ introOverlay = function(){
 document.addEventListener('DOMContentLoaded', boot);
 
 </script>
+<style>
+/* 「最近更新」面板：深色单一外观，跟演示壳本身的暗色界面一致 */
+#upd-btn{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:99990;
+  background:#ff8a3d;color:#1a0e04;border:0;border-radius:8px;padding:7px 12px;font:600 13px/1.2 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+#upd-btn:focus-visible,#upd-panel button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#upd-panel{position:fixed;top:calc(52px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:99991;width:min(440px,calc(100vw - 24px));
+  max-height:calc(100% - 70px);overflow:auto;background:#141418;color:#ececf0;border:1px solid rgba(255,255,255,.16);border-radius:12px;
+  box-shadow:0 18px 50px rgba(0,0,0,.55);font:14px/1.7 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;padding:16px 18px 18px}
+#upd-panel h2{font-size:17px;margin:0 0 4px;color:#fff}
+#upd-panel .sub{color:#a1a1aa;font-size:12.5px;margin:0 0 12px}
+#upd-panel .ver{display:grid;grid-template-columns:62px minmax(0,1fr);gap:4px 12px;border-top:1px solid rgba(255,255,255,.1);padding:10px 0}
+#upd-panel .d{font:600 13px/1.6 ui-monospace,Consolas,monospace;color:#ff8a3d}
+#upd-panel ul{margin:0;padding-left:18px}
+#upd-panel li{margin:2px 0}
+#upd-panel b{color:#fff}
+#upd-panel .who{display:inline-block;font-size:11px;color:#a1a1aa;border:1px solid rgba(255,255,255,.18);border-radius:4px;padding:0 5px;margin-left:4px}
+#upd-panel .note{background:rgba(255,138,61,.12);border:1px solid rgba(255,138,61,.35);border-radius:8px;padding:8px 10px;font-size:12.5px;color:#f3d2bb;margin-top:10px}
+#upd-panel .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+#upd-panel .x{background:transparent;color:#a1a1aa;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:2px 9px;cursor:pointer;font-size:12px}
+#upd-panel a{color:#4ea1ff}
+@media (prefers-reduced-motion:no-preference){#upd-panel{transition:opacity .15s}}
+</style>
+<button id="upd-btn" type="button" aria-controls="upd-panel">最近更新 · 12-03</button>
+<aside id="upd-panel" aria-label="最近更新">
+  <div class="row"><h2>AFrame 使用说明书 · 12-03 版</h2><button class="x" type="button" id="upd-close">收起</button></div>
+  <p class="sub">打开后是一个模拟的 AFrame 界面，里面都是示例数据，随便点不会影响真实项目。先选身份，跟着橙色框一步步点。演示里能点的操作到 11-13 版本；之后三次更新上线的功能列在下面，按文字找入口。</p>
+
+  <div class="ver"><div class="d">12-03</div><div><ul>
+    <li><b>同步被字幕规则拦下，写明哪条不对</b>：资产同步页点开红字「字幕不符合上架要求」，逐条列出第几条、开始时间、哪一项、问题和改法；点「去审片页修改」直接跳过去。</li>
+    <li><b>审片页合规检查</b>：SRT 字幕栏上方「合规检查」写着有几条有问题，点「只看有问题的」只留要改的那几条。</li>
+    <li><b>字幕时间轴有波形</b>：播放器下方时间轴多了「波形」一行，对着声音调字幕起止。</li>
+    <li><b>通知设置</b>：左下角头像菜单 →「通知设置」，文件状态变化（定稿、退回、取消定稿）可选全部、仅与我相关（默认）、不通知；@ 我、邀请审阅、批注回复、审批、质检照常发。</li>
+  </ul></div></div>
+
+  <div class="ver"><div class="d">11-27</div><div><ul>
+    <li><b>质检新身份</b>：项目左栏「质检」面板添加质检，或发 7 天有效的邀请链接。每一版走 待质检 → 质检中 → 待返修 / 质检通过，网盘卡片和审片页顶栏看得到，鼠标停上去看谁、什么时候操作的。</li>
+    <li><b>质检通过自动同步 CPP</b>：质检点「质检通过」，这一版和字幕自动同步；质检也能自己进「资产同步管理」。勾了已同步过的版本会先提醒会覆盖；任务列表多了「集数」列。</li>
+    <li><b>待办多了「质检」「返修」</b>两个分类。</li>
+    <li>「待认领」页右上角「邮件通知」开关，关掉不再收 CMP 派单邮件。网盘多选可批量取消定稿；审阅者和质检能批量下载字幕。</li>
+    <li><b>请留意</b>：版本在待质检、质检中、待返修时，制作方暂时不能取消定稿、改字幕、写批注；被打回的上传新版本后从待审阅重新走。</li>
+  </ul></div></div>
+
+  <div class="ver"><div class="d">11-20</div><div><ul>
+    <li><b>子团队管理员</b>：本组名单和本组项目由组长自己管；团队页「权限详情」看自己的身份和能做的事。</li>
+    <li>项目管理页「子团队」下拉，只看某个组的项目。</li>
+    <li><b>资产类型和 CPP 板块一字不差</b>，新增剧本、剧照、音轨、长内容、花絮；开始同步前列出每个板块推几集，没选的板块标黄提醒。</li>
+    <li>CMP 派来的剧先进左侧「待认领」，认领时新建或接到已有项目；空项目可用「合并项目」并进自建项目。</li>
+    <li>右上角问号里随时查使用手册。</li>
+  </ul></div></div>
+
+  <div class="note">同步到 CPP 的完整步骤见《AFrame 定稿后同步 CPP 操作手册》12-03 版。</div>
+</aside>
+<script>
+(function(){
+  var p=document.getElementById('upd-panel'),b=document.getElementById('upd-btn'),c=document.getElementById('upd-close');
+  function set(open){p.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');try{localStorage.setItem('upd1203',open?'1':'0')}catch(e){}}
+  var v=null;try{v=localStorage.getItem('upd1203')}catch(e){}
+  set(v!=='0');
+  b.addEventListener('click',function(){set(p.hidden)});
+  c.addEventListener('click',function(){set(false)});
+})();
+</script>
+
 </body>
 </html>
