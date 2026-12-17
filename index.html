@@ -6079,6 +6079,38 @@ fileCard = function(f, i){
   return pill ? h.replace('<div class="ft"><span>待处理批注', '<div class="ft">' + pill + '<span>待处理批注') : h;
 };
 
+
+/* ══ v9：「待认领」12-10 起改名「CMP 派单」：CMP 派来的剧自动建好项目，要确认的标「疑似重复」「待选团队」 ══ */
+var CMP_ROWS = [
+  { id: 'c1', name: '《雪落长安》', ep: 60, tag: ['warn', '疑似重复'], note: '跟已有项目《雪落长安（自建）》名字相近', btn: '新建或合并', act: 'cmpMerge', done: '已合并进《雪落长安（自建）》' },
+  { id: 'c2', name: '《她的第二次人生》', ep: 80, tag: ['info', '待选团队'], note: '派单没带团队，选一个团队后项目就建好', btn: '选团队', act: 'cmpTeam', done: '已放进团队「星河制作」' },
+  { id: 'c3', name: '《重回十八岁》', ep: 72, tag: ['ok', '已自动建好项目'], note: '团队成员可见，直接去网盘上传', btn: '', act: '', done: '' }
+];
+Object.assign(A, {
+  openCmp: function(){ S.ui.modal = { type: 'cmp' }; S.ui.cmpDone = S.ui.cmpDone || {}; flag('cmpOpened'); },
+  cmpMerge: function(id){ S.ui.cmpDone[id] = true; toast('已合并：派单的剧接到已有项目上'); },
+  cmpTeam: function(id){ S.ui.cmpDone[id] = true; toast('已选团队：项目建好，团队成员能看到'); }
+});
+function cmpModal(){
+  var d = S.ui.cmpDone || {};
+  var rows = CMP_ROWS.map(function(r){
+    var ok = d[r.id];
+    return '<div class="m-card" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><div style="flex:1;min-width:0"><b>' + r.name + '</b> <span style="color:var(--mu);font-size:12px">' + r.ep + ' 集 · CMP 派来</span> <span class="m-pill h5 ' + (ok ? 'ok' : r.tag[0]) + '">' + (ok ? '已处理' : r.tag[1]) + '</span><div class="m-hint" style="margin-top:4px">' + (ok ? r.done : r.note) + '</div></div>'
+      + (r.btn && !ok ? '<span class="m-btn"' + hot('cmp-' + r.id) + act(r.act, r.id) + '>' + r.btn + '</span>' : '') + '</div>';
+  }).join('');
+  return backdrop(modal({ icon: 'mail', w: 760, title: 'CMP 派单', desc: '12-10 起「待认领」改叫「CMP 派单」：CMP 派来的剧自动建好项目；要你确认的标「疑似重复」「待选团队」。右上角「邮件通知」开关可关掉派单邮件。',
+    aside: '<span class="m-close"' + act('closeModal') + '>' + ic('x', 'sm') + '</span>',
+    body: '<div style="display:grid;gap:10px">' + rows + '</div>' }));
+}
+var _pageProjectsV9 = pageProjects;
+pageProjects = function(){
+  var h = _pageProjectsV9();
+  var nav = '<div class="m-nav"' + hot('nav-cmp') + act('openCmp') + ' title="CMP 派单（原「待认领」）">' + ic('mail', 'lg') + '</div>';
+  h = h.replace(/(<div class="m-nav[^"]*"[^>]*data-hot="nav-todos"[^>]*>[\s\S]*?<\/svg>(?:<i class="dot"><\/i>)?<\/div>)/, '$1' + nav);
+  if (S.ui.modal && S.ui.modal.type === 'cmp') h += cmpModal();
+  return h;
+};
+
 document.addEventListener('DOMContentLoaded', boot);
 
 </script>
