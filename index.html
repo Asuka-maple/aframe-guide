@@ -6135,6 +6135,115 @@ function qcModal(){
 var _pageEpisodesQc = pageEpisodes;
 pageEpisodes = function(){ var h = _pageEpisodesQc(); if (S.ui.modal && S.ui.modal.type === 'qc') h += qcModal(); return h; };
 
+
+/* ══ v9 第二轮：质检身份 / 我的导出 / 新手任务带路（12-10 新流程） ══ */
+function isQc(){ return S.role === 'reviewer' && !!S.ui.qcHat; }
+var _setRoleV9 = A.setRole;
+A.setRole = function(r){
+  if (r === 'qc'){ _setRoleV9('reviewer'); S.ui.qcHat = true; flag('role_qc'); toast('已切到质检：网盘定稿卡片上看质检状态，多选能批量质检'); return; }
+  S.ui.qcHat = false; _setRoleV9(r);
+};
+var _guideCardV9 = guideCard;
+guideCard = function(){
+  var h = _guideCardV9(); if (!h) return h;
+  var q = '<button class="ctl-role' + (isQc() ? ' on' : '') + '"' + act('setRole', 'qc') + hot('ctl-role-qc') + ' title="质检：项目左栏「质检」面板添加，或发 7 天有效的邀请链接">质检</button>';
+  if (isQc()) h = h.replace(/<button class="ctl-role on"([^>]*data-hot="ctl-role-reviewer")/, '<button class="ctl-role"$1');
+  var g = GUIDE[S.ui.flow]; if (g && g.k === '39') h = h.replace(/(<span class="role [^"]*">)审阅方(<\/span>)/, '$1质检$2');
+  return h.replace(/(<button class="ctl-role[^"]*"[^>]*data-hot="ctl-role-admin"[^>]*>[\s\S]*?<\/button>)/, '$1' + q);
+};
+function qcOf(f){ var q = (S.ui.qc || {})[f.v.id]; return q || (isQc() ? 'wait' : null); }
+QC_LABEL.back = ['dg', '待返修'];
+cppReviewPill = function(f){
+  if (f.e.status !== 'approved' || !f.v.cur) return '';
+  var q = qcOf(f); var t;
+  if (q) t = QC_LABEL[q];
+  else { var st = syncStateOf(f.v.id); t = st === 'synced' ? ['ok', '安审通过 · 已自动进待质检'] : st ? ['info', 'CPP 安审中'] : ['', '未同步 CPP']; }
+  return '<span class="m-pill h5 ' + t[0] + '" data-hot="cpp-pill-' + f.v.id + ' qc-pill"' + act('openQc', f.v.id) + ' style="margin-right:6px;white-space:nowrap;flex:none;cursor:pointer" title="定稿的短剧原片同步 CPP 后看安审进度：未同步 CPP / 已同步 CPP / CPP 安审中 / 可质检下单 / 安审不通过（标红并发通知）。安审一通过就自动进「待质检」。点开看质检">' + t[1] + '</span>';
+};
+var _qcModalV9 = qcModal;
+qcModal = function(){
+  var h = _qcModalV9();
+  if (!isQc()) h = h.replace(/<span class="m-btn( primary)?"[^>]*data-hot="qc-(start|pass|back|undo)"[^>]*>/g, '<span class="m-btn dis" title="只有质检能点：在指引卡「我的身份」切到质检">');
+  return h;
+};
+var _qcSetV9 = A.qcSet;
+A.qcSet = function(arg){ _qcSetV9(arg); var a = arg.split('|'); if (a[1] === 'pass') flag('qcPassed'); if (a[1] === 'back') flag('qcBack'); };
+Object.assign(A, {
+  qcBulk: function(to){
+    var files = fselIds().map(fileById).filter(Boolean); S.ui.qc = S.ui.qc || {}; var ok = 0, skip = [];
+    files.forEach(function(f){
+      var cur = qcOf(f) || 'wait';
+      if (f.e.status !== 'approved' || !f.v.cur){ skip.push('不是定稿版本'); return; }
+      if (to === 'doing' && cur !== 'wait'){ skip.push('不在待质检'); return; }
+      if (to === 'pass' && pendingOf(f.e)){ skip.push('还有未完成批注'); return; }
+      if (to === 'undo'){ if (cur !== 'pass' && cur !== 'back'){ skip.push('还没给结论'); return; } S.ui.qc[f.v.id] = 'doing'; ok++; return; }
+      S.ui.qc[f.v.id] = to; ok++;
+    });
+    flag({ doing: 'qcBulkStart', pass: 'qcBulkPass', undo: 'qcBulkUndo' }[to]);
+    var name = { doing: '开始质检', pass: '质检通过', undo: '设为质检中' }[to];
+    var uniq = skip.filter(function(x, i, a){ return a.indexOf(x) === i; });
+    toast('批量' + name + '：' + ok + ' 份' + (skip.length ? '；跳过 ' + skip.length + ' 份（' + uniq.join('、') + '）' : ''));
+  },
+  bulkExportCmt: function(){
+    var n = fselIds().length; if (!n) return; S.ui.exports = S.ui.exports || [];
+    var d = new Date(); var t = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    var job = { n: n, t: t, done: false }; S.ui.exports.unshift(job); flag('exportCmt');
+    toast('已开始导出 ' + n + ' 份视频的批注：后台打包，右上角「我的导出」看进度，打好自动下载');
+    setTimeout(function(){ job.done = true; toast('批注导出好了：已自动下载（演示不真下载）'); render(); }, 3000);
+  },
+  openExports: function(){ S.ui.modal = { type: 'exports' }; flag('exportsOpened'); },
+  noopToast: function(){ toast('演示不真下载'); }
+});
+function exportsBtn(h){
+  var ex = S.ui.exports || []; if (!ex.length) return h;
+  var run = ex.filter(function(x){ return !x.done; }).length;
+  var b = '<span class="m-btn"' + hot('btn-exports') + act('openExports') + ' style="margin-right:8px" title="导出批注在后台打包，这里看进度">' + ic(run ? 'loader' : 'download', 'xs') + '我的导出' + (run ? ' · ' + run + ' 个打包中' : '') + '</span>';
+  return h.replace('<div class="m-lang d5-lang"', b + '<div class="m-lang d5-lang"');
+}
+function exportsModal(){
+  var rows = (S.ui.exports || []).map(function(x){
+    return '<div class="m-card" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><div style="flex:1"><b>批注导出</b> <span style="color:var(--mu);font-size:12px">' + x.n + ' 份视频 · ' + x.t + ' 发起</span></div><span class="m-pill h5 ' + (x.done ? 'ok' : 'info') + '">' + (x.done ? '已完成 · 已自动下载' : '打包中…') + '</span>' + (x.done ? '<span class="m-btn"' + act('noopToast') + '>重新下载</span>' : '') + '</div>';
+  }).join('');
+  return backdrop(modal({ icon: 'download', w: 640, title: '我的导出', desc: '网盘多选「导出批注」后在后台打包，打好自动下载；这里看进度、重新下载。',
+    aside: '<span class="m-close"' + act('closeModal') + '>' + ic('x', 'sm') + '</span>', body: '<div style="display:grid;gap:10px">' + rows + '</div>' }));
+}
+var _pageEpisodesV9b = pageEpisodes;
+pageEpisodes = function(){
+  var h = _pageEpisodesV9b();
+  if (isQc() && h.indexOf('data-hot="sel-bar"') >= 0){
+    var b = function(hk, to, t, ico){ return '<span class="lnk"' + hot(hk) + act('qcBulk', to) + '>' + ic(ico, 'xs') + t + '</span>'; };
+    h = h.replace(/<span class="lnk" data-hot="sel-approve"[^>]*>[\s\S]*?<\/span>/, '');
+    h = h.replace('<span class="lnk dg dis"', b('sel-qc-start', 'doing', '批量开始质检', 'play') + b('sel-qc-pass', 'pass', '批量质检通过', 'check') + b('sel-qc-undo', 'undo', '批量设为质检中', 'rotate') + '<span class="lnk dg dis"');
+  }
+  h = exportsBtn(h);
+  if (S.ui.modal && S.ui.modal.type === 'exports') h += exportsModal();
+  return h;
+};
+var _pageProjectsV9b = pageProjects;
+pageProjects = function(){ var h = exportsBtn(_pageProjectsV9b()); if (S.ui.modal && S.ui.modal.type === 'exports') h += exportsModal(); return h; };
+/* 新手任务：只把 12-17 补的三条标「本版新增」 */
+GUIDE.forEach(function(g){ g.upd = ''; });
+GUIDE.push({ k: '37', upd: 'new', role: 'maker', title: '网盘多选：导出批注、我的导出、批量归档（12-10）', steps: [needRole('maker'),
+  { hint: '进《北纬三十度》网盘根目录。视频卡<b>左上角</b>勾选框点两张', hot: function(s){ return inDrive(s) ? (RF(s).fileSelected ? 'file-chk-2' : 'file-chk-1') : toDrive(s); }, done: function(s){ return !!RF(s).multiSelected; } },
+  { hint: '底部操作条点「<b>导出批注</b>」：后台打包，不用等', hot: 'sel-export', done: function(s){ return !!RF(s).exportCmt; } },
+  { hint: '右上角出现「<b>我的导出</b>」，点开看进度；打好会自动下载', hot: 'btn-exports', done: function(s){ return !!RF(s).exportsOpened; } },
+  { hint: '关掉弹窗（右上角 ×），点底部「<b>归档</b>」：选中的卡收进左侧「已归档归集」，在那里右键可取消归档', hot: function(s){ return fselIds().length ? 'sel-archive' : 'file-chk-1'; }, done: function(s){ return !!RF(s).archived; } }] });
+GUIDE.push({ k: '38', upd: 'new', role: 'admin', title: '「待认领」改名「CMP 派单」：疑似重复、待选团队（12-10）', steps: [needRole('admin'),
+  { hint: '回项目列表，点左侧栏<b>信封图标</b>「CMP 派单」：CMP 派来的剧自动建好项目', hot: function(s){ return s.page === 'projects' ? 'nav-cmp' : 'nav-projects'; }, done: function(s){ return !!RF(s).cmpOpened; } },
+  { hint: '标「<b>疑似重复</b>」的点「<b>新建或合并</b>」', hot: 'cmp-c1', done: function(s){ return !!(s.ui.cmpDone || {}).c1; } },
+  { hint: '标「<b>待选团队</b>」的点「<b>选团队</b>」；已自动建好的不用管', hot: 'cmp-c2', done: function(s){ return !!(s.ui.cmpDone || {}).c2; } }] });
+GUIDE.push({ k: '39', upd: 'new', role: 'reviewer', title: '质检：安审通过自动进待质检、给结论、撤回、批量（12-10）', steps: [
+  { hint: '先在这张指引卡顶部的「我的身份」一行点 <b>质检</b>', hot: 'ctl-role-qc', done: function(s){ return !!s.ui.qcHat; } },
+  { hint: '进《北纬三十度》网盘，点左侧「<b>已定稿归集</b>」：定稿卡片底部显示「<b>待质检</b>」——安审通过后系统自动提交，不用手动。点这枚「待质检」', hot: function(s){ return inDrive(s) ? (s.ui.collection === 'approved' ? 'qc-pill' : 'tree-approved') : toDrive(s); }, done: function(s){ return !!RF(s).qcOpened; } },
+  { hint: '点「<b>开始质检</b>」，再点「<b>质检通过</b>」（通过后这一版和字幕自动同步 CPP）', hot: function(s){ var m = s.ui.modal; return m && m.type === 'qc' && (s.ui.qc || {})[m.vid] === 'doing' ? 'qc-pass' : 'qc-start'; }, done: function(s){ return !!RF(s).qcPassed; } },
+  { hint: '结论点错了？点「<b>设为质检中</b>」撤回，重新质检', hot: 'qc-undo', done: function(s){ return !!RF(s).qcUndo; } },
+  { hint: '关掉弹窗，勾两张定稿卡，底部点「<b>批量质检通过</b>」：还有未完成批注、字幕还在翻译的会被跳过', hot: function(s){ return fselIds().length ? 'sel-qc-pass' : 'file-chk-1'; }, done: function(s){ return !!RF(s).qcBulkPass; } }] });
+updPill = function(f){ return f.upd === 'new' ? '<span class="g-upd new" title="12-17 补的动线（12-10 上线的新流程）">本版新增</span>' : ''; };
+var _introOverlayV9 = introOverlay;
+introOverlay = function(){ return _introOverlayV9().replace('带「本版新增 / 本版有更新」标记的是相对 10 月 30 日版有变化的动线。', '带「本版新增」标记的是 12-17 补的动线：CMP 派单、质检、网盘批量归档和导出批注。'); };
+/* 多选操作条按钮多了：靠左摆、放不下换行，别被右下角指引卡挡住 */
+(function(){ var st = document.createElement('style'); st.textContent = '.d6-selbar{left:16px;transform:none;flex-wrap:wrap;height:auto;min-height:44px;padding:8px 16px;gap:6px 12px;max-width:calc(100% - 420px)}'; document.head.appendChild(st); })();
+
 document.addEventListener('DOMContentLoaded', boot);
 
 </script>
