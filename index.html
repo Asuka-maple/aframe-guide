@@ -6246,6 +6246,134 @@ introOverlay = function(){ return _introOverlayV9().replace('带「本版新增 
 /* 多选操作条按钮多了：靠左摆、放不下换行，别被右下角指引卡挡住 */
 (function(){ var st = document.createElement('style'); st.textContent = '.d6-selbar{left:16px;transform:none;flex-wrap:wrap;height:auto;min-height:44px;padding:8px 16px;gap:6px 12px;max-width:calc(100% - 420px)}'; document.head.appendChild(st); })();
 
+
+/* ══ 12-17 夜：质检补界面（第一批）：待办「质检单」「返修单」；待质检 / 质检中锁住修改操作（照 12-17 正式发布《质检操作说明》第三步） ══ */
+/* 这一版现在的质检状态：手动设过的为准；安审通过（演示里已同步）的定稿版本自动算「待质检」 */
+function qcStateOf(f){
+  if (!f) return null; var q = (S.ui.qc || {})[f.v.id]; if (q) return q;
+  if (f.e.status === 'approved' && f.v.cur && (isQc() || syncStateOf(f.v.id) === 'synced')) return 'wait';
+  return null;
+}
+var QC_WHY = {
+  wait: { judge: '已进入质检，等质检开始', sub: '已进入质检，字幕先不要改', cmt: '已进入质检，批注已锁定', rm: '已进入质检（待质检），不能' },
+  doing: { judge: '质检中，由质检处理', sub: '质检中，字幕由质检处理', cmt: '质检中，批注由质检填写', rm: '质检中，由质检处理，不能' }
+};
+var QC_PASS_UNAPPROVE = '质检通过后不能再取消定稿；结论点错了，找给结论的质检「设为质检中」';
+/* 质检本人在「质检中」能写批注、改字幕 */
+function qcEditLocked(st){ return (st === 'wait' || st === 'doing') && !(isQc() && st === 'doing'); }
+/* 把某个元素的开始标签改成置灰：去掉点击、加原因 */
+function qcGreyTag(tag, why){
+  tag = tag.replace(/ data-act="[^"]*"/g, '').replace(/ data-arg="[^"]*"/g, '').replace(/ title="[^"]*"/g, '');
+  if (/ class="/.test(tag)) tag = tag.replace(/ class="([^"]*)"/, function(m, c){ return ' class="' + c + (/(^| )dis( |$)/.test(c) ? '' : ' dis') + '"'; });
+  else tag = tag.replace(/^<(\w+)/, '<$1 class="dis"');
+  return tag.replace(/>$/, ' data-qclock="1" title="' + E(why) + '">');
+}
+function qcGreyHot(h, name, why){
+  var re = new RegExp('<\\w+[^>]*data-hot="(?:[^"]* )?' + name + '(?: [^"]*)?"[^>]*>', 'g');
+  return h.replace(re, function(tag){ return qcGreyTag(tag, why); });
+}
+function qcGreyLabel(h, label, why){
+  var re = new RegExp('<div( class="[^"]*")?((?:(?!<div)[^>])*)>(<svg[^>]*>(?:(?!</svg>)[\\s\\S])*</svg>)' + label + '</div>', 'g');
+  return h.replace(re, function(m, cls, attrs, svg){ return qcGreyTag('<div' + (cls || '') + attrs + '>', why) + svg + label + '</div>'; });
+}
+(function(){ var st = document.createElement('style'); st.textContent = '[data-qclock]{opacity:.45!important;cursor:not-allowed!important}[data-qclock] input{pointer-events:none}'; document.head.appendChild(st); })();
+
+/* 网盘右键菜单 */
+var _ctxMenuQcA = ctxMenu;
+ctxMenu = function(){
+  var h = _ctxMenuQcA(); var c = S.ui.ctx; if (!h || !c || c.type !== 'file') return h;
+  var st = qcStateOf(fileById(c.id));
+  if (st === 'pass') return qcGreyLabel(h, '取消定稿', QC_PASS_UNAPPROVE);
+  if (st !== 'wait' && st !== 'doing') return h;
+  var w = QC_WHY[st];
+  h = qcGreyLabel(h, '取消定稿', w.judge); h = qcGreyLabel(h, '退回', w.judge);
+  h = qcGreyLabel(h, '归档', w.rm + '归档'); h = qcGreyLabel(h, '申请删除', w.rm + '删除'); h = qcGreyLabel(h, '删除', w.rm + '删除');
+  return h;
+};
+/* 审片页：状态下拉、批注框、字幕编辑 / 上传字幕 */
+var _composerQcA = composer;
+composer = function(e, quick){
+  if (!e) return _composerQcA(e, quick);
+  var v = viewVer(e); var st = qcStateOf({ e: e, v: v }); var h;
+  /* 质检本人在「质检中」可以在定稿版本上写批注 */
+  if (isQc() && st === 'doing' && e.status === 'approved'){ e.status = 'reviewing'; try { h = _composerQcA(e, quick); } finally { e.status = 'approved'; } return h; }
+  h = _composerQcA(e, quick);
+  if (!qcEditLocked(st)) return h;
+  var why = QC_WHY[st].cmt;
+  h = h.replace(/<div class="box( dis)?"/, '<div class="box dis" data-qclock="1" title="' + E(why) + '"');
+  h = h.replace(/(<textarea class="m-tarea comp"[^>]*?)(>)/, function(m, a, b){ return a.indexOf(' disabled') >= 0 ? m : a + ' disabled' + b; });
+  h = h.replace(/<span>(Shift \+ Enter 发送 · Enter 换行|已定稿，批注已锁定；如需继续处理请先取消定稿)<\/span>/, '<span>' + why + '</span>');
+  h = h.replace(/ data-act="sendComment"/g, '');
+  return h;
+};
+var _pageReviewQcA = pageReview;
+pageReview = function(){
+  var h = _pageReviewQcA(); var e = ep(); if (!e) return h;
+  var v = viewVer(e); var st = qcStateOf({ e: e, v: v });
+  if (st === 'pass') return qcGreyHot(h, 'rv-sdd-unapprove', QC_PASS_UNAPPROVE);
+  if (st !== 'wait' && st !== 'doing') return h;
+  var w = QC_WHY[st];
+  h = qcGreyHot(h, 'rv-sdd-unapprove', w.judge); h = qcGreyHot(h, 'rv-sdd-return', w.judge); h = qcGreyLabel(h, '退回', w.judge);
+  if (qcEditLocked(st)){
+    h = qcGreyHot(h, 'sub-edit-toggle', w.sub); h = qcGreyHot(h, 'sub-upload', w.sub); h = qcGreyHot(h, 'sub-demo-srt', w.sub);
+    h = h.replace(/<input type="file"[^>]*data-srtpick="1"[^>]*>/g, '');
+  }
+  return h;
+};
+var _sendCommentQcA = A.sendComment;
+A.sendComment = function(){ var e = ep(); var st = e ? qcStateOf({ e: e, v: viewVer(e) }) : null; if (qcEditLocked(st)){ toast(QC_WHY[st].cmt); return; } return _sendCommentQcA.apply(this, arguments); };
+/* 动作层兜底：被锁的操作就算从别处点到也不执行 */
+['ctxReturn', 'ctxUnapprove'].forEach(function(k){
+  var orig = A[k]; if (!orig) return;
+  A[k] = function(eid){
+    var e = epById(eid); var st = e ? qcStateOf({ e: e, v: curVer(e) }) : null;
+    if (st === 'wait' || st === 'doing'){ S.ui.ctx = null; S.ui.sdd = false; toast(QC_WHY[st].judge); return; }
+    if (st === 'pass' && k === 'ctxUnapprove'){ S.ui.ctx = null; S.ui.sdd = false; toast(QC_PASS_UNAPPROVE); return; }
+    return orig.apply(this, arguments);
+  };
+});
+
+/* 待办：质检看「质检单」（待质检 / 质检中），制作方看「返修单」（待返修，点「查看批注」进审片页） */
+TODO_TABS = [['all', '全部'], ['review', '审阅单'], ['qc', '质检单'], ['fix', '返修单'], ['pending', '待审批'], ['done', '已处理'], ['mine', '我发起的']];
+function qcTodoFiles(want){
+  var out = [];
+  S.episodes.forEach(function(e){ e.versions.forEach(function(v){ var f = { e: e, v: v }; var st = qcStateOf(f); if (st && want.indexOf(st) >= 0) out.push({ f: f, st: st }); }); });
+  return out;
+}
+function qcTodoCard(it, i, kind){
+  var f = it.f; var p = S.projects.filter(function(x){ return x.id === f.e.pid; })[0]; var L = QC_LABEL[it.st] || ['', it.st];
+  var rows = '<div class="kv"><span>项目</span><b>' + E(p ? p.name : '') + '</b></div><div class="kv"><span>文件</span><b class="tr">' + E(f.v.name) + '</b></div><div class="kv"><span>版本</span><b>V' + verNo(f.e, f.v) + '</b></div>'
+    + (kind === 'fix' ? '<div class="kv"><span>批注</span><b>' + f.e.comments.length + ' 条</b></div>' : '');
+  var acts = kind === 'fix' ? '<span class="m-btn pri"' + hot('todo-fix-open-' + (i + 1)) + act('openFile', f.v.id) + '>' + ic('ext', 'xs') + '查看批注</span>'
+    : (it.st === 'wait' ? '<span class="m-btn pri"' + hot('todo-qc-start-' + (i + 1)) + act('qcSet', f.v.id + '|doing') + '>' + ic('play', 'xs') + '开始质检</span>' : '') + '<span class="m-btn"' + hot('todo-qc-open-' + (i + 1)) + act('openFile', f.v.id) + '>' + ic('ext', 'xs') + '查看文件</span>';
+  return '<article class="d-ap pend"' + hot((kind === 'fix' ? 'todo-fix-' : 'todo-qc-') + (i + 1)) + '><div class="hd"><b>' + (kind === 'fix' ? '返修单' : '质检单') + '</b><span class="m-pill h5 ' + L[0] + '">' + L[1] + '</span></div><div class="bd"><div class="rows">' + rows + '</div>' + apCover({ vid: f.v.id }) + '</div><div class="ft"><span>' + (kind === 'fix' ? '质检打回，按批注改好后在同一集上传新版本' : '安审通过后系统自动提交') + '</span><div class="acts">' + acts + '</div></div></article>';
+}
+var _pageTodosQcA = pageTodos;
+pageTodos = function(){
+  var tab = S.ui.todoTab || 'all';
+  var showQc = isQc(), showFix = S.role !== 'reviewer';
+  var qcItems = showQc ? qcTodoFiles(['wait', 'doing']) : [], fixItems = showFix ? qcTodoFiles(['back']) : [];
+  var h;
+  if (tab === 'qc' || tab === 'fix'){
+    var saved = S.ui.todoTab; S.ui.todoTab = 'review'; var base = _pageTodosQcA(); S.ui.todoTab = saved;
+    var list = tab === 'qc' ? qcItems : fixItems;
+    var cards = list.length ? '<div class="d-apgrid">' + list.map(function(it, i){ return qcTodoCard(it, i, tab); }).join('') + '</div><div class="m-hint" style="margin-top:12px">共 ' + list.length + ' 条</div>'
+      : '<div class="m-empty">' + ic('listChecks', 'xl') + '<b>' + (tab === 'qc' ? '没有待质检的版本' : '没有待返修的版本') + '</b><p>' + (tab === 'qc' ? '定稿的短剧原片同步 CPP、安审通过后，系统自动提交质检，会出现在这里。' : '质检打回返修的版本会出现在这里，点「查看批注」进审片页看要改什么。') + '</p></div>';
+    base = base.replace(/<span class="on"( data-act="todoTab" data-arg="review")/, '<span$1').replace(new RegExp('<span( data-act="todoTab" data-arg="' + tab + '")'), '<span class="on"$1');
+    h = base.replace(/(<div class="m-tabs"[\s\S]*?<\/div>(?:<span class="m-hint">[\s\S]*?<\/span><\/span>)?<\/div>)(?:<div class="d-apgrid">[\s\S]*?<\/article><\/div><div class="m-hint" style="margin-top:12px">共 \d+ 条<\/div>|<div class="m-empty">[\s\S]*?<\/p><\/div>)/, '$1' + cards);
+  } else h = _pageTodosQcA();
+  /* 页签：质检单只给质检看、返修单只给制作方 / 管理层看 */
+  h = h.replace(/<span[^>]*data-hot="todo-tab-qc"[^>]*>质检单<\/span>/, function(m){ return showQc ? m.replace('质检单', '质检单' + (qcItems.length ? ' <i class="d-badge">' + qcItems.length + '</i>' : '')) : ''; });
+  h = h.replace(/<span[^>]*data-hot="todo-tab-fix"[^>]*>返修单<\/span>/, function(m){ return showFix ? m.replace('返修单', '返修单' + (fixItems.length ? ' <i class="d-badge">' + fixItems.length + '</i>' : '')) : ''; });
+  /* 「全部」里也列出来 */
+  if (tab === 'all' && (qcItems.length || fixItems.length)){
+    var extra = qcItems.map(function(it, i){ return qcTodoCard(it, i, 'qc'); }).join('') + fixItems.map(function(it, i){ return qcTodoCard(it, i, 'fix'); }).join('');
+    if (h.indexOf('<div class="d-apgrid">') >= 0) h = h.replace('<div class="d-apgrid">', '<div class="d-apgrid">' + extra).replace(/共 (\d+) 条/, function(m, n){ return '共 ' + (+n + qcItems.length + fixItems.length) + ' 条'; });
+    else h = h.replace(/<div class="m-empty">[\s\S]*?<\/p><\/div>/, '<div class="d-apgrid">' + extra + '</div><div class="m-hint" style="margin-top:12px">共 ' + (qcItems.length + fixItems.length) + ' 条</div>');
+  }
+  return h;
+};
+
 document.addEventListener('DOMContentLoaded', boot);
 
 </script>
