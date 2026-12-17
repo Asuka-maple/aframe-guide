@@ -6071,7 +6071,7 @@ function cppReviewPill(f){
   if (f.e.status !== 'approved' || !f.v.cur) return '';
   var st = syncStateOf(f.v.id);
   var t = st === 'synced' ? ['ok', '安审通过 · 已自动进待质检'] : st ? ['info', 'CPP 安审中'] : ['', '未同步 CPP'];
-  return '<span class="m-pill h5 ' + t[0] + '" style="margin-right:6px;white-space:nowrap;flex:none" title="定稿的短剧原片同步 CPP 后在这里看安审进度：未同步 CPP / 已同步 CPP / CPP 安审中 / 可质检下单 / 安审不通过（标红并发通知）。安审一通过就自动进「待质检」，不用手动提交。">' + t[1] + '</span>';
+  return '<span class="m-pill h5 ' + t[0] + '"' + hot('cpp-pill-' + f.v.id) + act('openQc', f.v.id) + ' style="margin-right:6px;white-space:nowrap;flex:none;cursor:pointer" title="定稿的短剧原片同步 CPP 后在这里看安审进度：未同步 CPP / 已同步 CPP / CPP 安审中 / 可质检下单 / 安审不通过（标红并发通知）。安审一通过就自动进「待质检」，不用手动提交。">' + t[1] + '</span>';
 }
 var _fileCardV9 = fileCard;
 fileCard = function(f, i){
@@ -6110,6 +6110,30 @@ pageProjects = function(){
   if (S.ui.modal && S.ui.modal.type === 'cmp') h += cmpModal();
   return h;
 };
+
+
+/* ══ v9：安审通过自动进待质检；质检结论能撤回（给结论的质检点「设为质检中」） ══ */
+var QC_LABEL = { wait: ['info', '待质检'], doing: ['warn', '质检中'], pass: ['ok', '质检通过'], back: ['dg', '待返修'] };
+Object.assign(A, {
+  openQc: function(vid){ S.ui.qc = S.ui.qc || {}; if (!S.ui.qc[vid]) S.ui.qc[vid] = 'wait'; S.ui.modal = { type: 'qc', vid: vid }; flag('qcOpened'); },
+  qcSet: function(arg){ var a = arg.split('|'); S.ui.qc[a[0]] = a[1];
+    toast({ doing: '已开始质检', pass: '质检通过：这一版和字幕自动同步到 CPP（同步后不撤回）', back: '已打回返修：制作方上传新版本后重新走' }[a[1]] || '');
+    if (a[2] === 'undo'){ flag('qcUndo'); toast('已设为质检中：撤回了刚才的结论，重新质检'); } }
+});
+function qcModal(){
+  var vid = S.ui.modal.vid; var f = fileById(vid); var st = (S.ui.qc || {})[vid] || 'wait'; var L = QC_LABEL[st];
+  var step = function(ok, t){ return '<div style="display:flex;gap:8px;align-items:center"><span class="m-pill h5 ' + (ok ? 'ok' : '') + '">' + (ok ? '✓' : '·') + '</span>' + t + '</div>'; };
+  var btns = st === 'wait' ? '<span class="m-btn"' + hot('qc-start') + act('qcSet', vid + '|doing') + '>开始质检</span>'
+    : st === 'doing' ? '<span class="m-btn primary"' + hot('qc-pass') + act('qcSet', vid + '|pass') + '>质检通过</span><span class="m-btn"' + hot('qc-back') + act('qcSet', vid + '|back') + '>打回返修</span>'
+    : '<span class="m-btn"' + hot('qc-undo') + act('qcSet', vid + '|doing|undo') + ' title="结论点错了：给出结论的那位质检可以撤回">设为质检中</span>';
+  return backdrop(modal({ icon: 'shield', w: 640, title: '安审与质检进度', desc: E(f ? f.v.name : '') + ' · 演示按已同步、安审已通过往下走；正式环境里质检按钮只有质检身份能点',
+    aside: '<span class="m-close"' + act('closeModal') + '>' + ic('x', 'sm') + '</span>',
+    body: '<div style="display:grid;gap:10px">' + step(true, '定稿的短剧原片同步到 CPP') + step(true, 'CPP 安审通过（不通过会标红并发通知）') + step(true, '系统自动提交质检，不用手动提交')
+      + '<div class="m-card" style="padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>现在：</span><span class="m-pill h5 ' + L[0] + '">' + L[1] + '</span><span style="flex:1"></span>' + btns + '</div>'
+      + '<div class="m-hint">已「质检通过」或「打回返修」的版本，给结论的那位质检可以点「设为质检中」撤回，重新质检。网盘多选后，质检也能批量开始质检、批量质检通过、批量设为质检中。</div></div>' }));
+}
+var _pageEpisodesQc = pageEpisodes;
+pageEpisodes = function(){ var h = _pageEpisodesQc(); if (S.ui.modal && S.ui.modal.type === 'qc') h += qcModal(); return h; };
 
 document.addEventListener('DOMContentLoaded', boot);
 
