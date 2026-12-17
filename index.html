@@ -6072,7 +6072,7 @@ pageEpisodes = function(){
 function cppReviewPill(f){
   if (f.e.status !== 'approved' || !f.v.cur) return '';
   var st = syncStateOf(f.v.id);
-  var t = st === 'synced' ? ['ok', '安审通过 · 已自动进待质检'] : st ? ['info', 'CPP 安审中'] : ['', '未同步 CPP'];
+  var t = st === 'synced' ? ['ok', '可质检下单'] : st ? ['info', 'CPP 安审中'] : ['', '未同步 CPP'];
   return '<span class="m-pill h5 ' + t[0] + '"' + hot('cpp-pill-' + f.v.id) + act('openQc', f.v.id) + ' style="margin-right:6px;white-space:nowrap;flex:none;cursor:pointer" title="定稿的短剧原片同步 CPP 后在这里看安审进度：未同步 CPP / 已同步 CPP / CPP 安审中 / 可质检下单 / 安审不通过（标红并发通知）。安审一通过就自动进「待质检」，不用手动提交。">' + t[1] + '</span>';
 }
 var _fileCardV9 = fileCard;
@@ -6159,7 +6159,7 @@ cppReviewPill = function(f){
   if (f.e.status !== 'approved' || !f.v.cur) return '';
   var q = qcOf(f); var t;
   if (q) t = QC_LABEL[q];
-  else { var st = syncStateOf(f.v.id); t = st === 'synced' ? ['ok', '安审通过 · 已自动进待质检'] : st ? ['info', 'CPP 安审中'] : ['', '未同步 CPP']; }
+  else { var st = syncStateOf(f.v.id); t = st === 'synced' ? ['ok', '可质检下单'] : st ? ['info', 'CPP 安审中'] : ['', '未同步 CPP']; }
   return '<span class="m-pill h5 ' + t[0] + '" data-hot="cpp-pill-' + f.v.id + ' qc-pill"' + act('openQc', f.v.id) + ' style="margin-right:6px;white-space:nowrap;flex:none;cursor:pointer" title="定稿的短剧原片同步 CPP 后看安审进度：未同步 CPP / 已同步 CPP / CPP 安审中 / 可质检下单 / 安审不通过（标红并发通知）。安审一通过就自动进「待质检」。点开看质检">' + t[1] + '</span>';
 };
 var _qcModalV9 = qcModal;
@@ -6176,6 +6176,7 @@ Object.assign(A, {
     files.forEach(function(f){
       var cur = qcOf(f) || 'wait';
       if (f.e.status !== 'approved' || !f.v.cur){ skip.push('不是定稿版本'); return; }
+      if (!qcStateOf(f)){ skip.push('还没进质检（安审未通过）'); return; }
       if (to === 'doing' && cur !== 'wait'){ skip.push('不在待质检'); return; }
       if (to === 'pass' && pendingOf(f.e)){ skip.push('还有未完成批注'); return; }
       if (to === 'undo'){ if (cur !== 'pass' && cur !== 'back'){ skip.push('还没给结论'); return; } S.ui.qc[f.v.id] = 'doing'; ok++; return; }
@@ -6373,6 +6374,185 @@ pageTodos = function(){
   }
   return h;
 };
+
+
+/* ══ 12-17 夜：质检补界面（第二批）：项目左栏「质检」面板、审片页顶部状态按钮给结论、已返修、安审进度五种状态、网盘卡片质检状态全员可见 ══ */
+/* 安审进度：真同步过的按同步任务走；示例数据里几集预置成不同进度，其余按已安审通过（可质检下单）演示 */
+var CPP_SEED = { v21x: 'none', v28: 'review', v29: 'fail' };
+var CPP_LABEL = { none: ['', '未同步 CPP'], sent: ['info', '已同步 CPP'], review: ['warn', 'CPP 安审中'], ok: ['ok', '可质检下单'], fail: ['dg', '安审不通过'] };
+function cppStateOf(f){
+  var st = syncStateOf(f.v.id);
+  if (st) return st === 'synced' ? 'ok' : st === 'pushing' ? 'review' : 'sent';
+  return CPP_SEED[f.v.id] || 'ok';
+}
+QC_LABEL.fixed = ['', '已返修'];
+var QC_ST_CLS = { wait: 'st-reviewing', doing: 'st-pending', back: 'st-rejected', fixed: 'st-qcfixed', pass: 'st-approved' };
+/* 质检状态全员一致（不再只在质检身份下才有） */
+qcStateOf = function(f){
+  if (!f) return null; var q = (S.ui.qc || {})[f.v.id]; if (q) return q;
+  if (f.e.status === 'approved' && f.v.cur && cppStateOf(f) === 'ok') return 'wait';
+  return null;
+};
+qcOf = function(f){ return qcStateOf(f); };
+(function(){ var st = document.createElement('style'); st.textContent = '.st-qcfixed{border-color:rgba(160,160,170,.45);background:rgba(160,160,170,.22);color:var(--mu)}.d-stpill.st-qcfixed{border:1px solid rgba(160,160,170,.45)}.d-stpill.st-approved{background:rgba(23,201,100,.16);color:var(--ok);border:1px solid rgba(23,201,100,.45)}'; document.head.appendChild(st); })();
+
+/* 安审进度角标（资产类型后面）：五种状态，不通过标红 */
+cppReviewPill = function(f){
+  if (f.e.status !== 'approved' || !f.v.cur) return '';
+  var c = cppStateOf(f); var t = CPP_LABEL[c];
+  var tip = c === 'fail' ? '安审不通过：原因在「资产同步管理」里看，改好后重新同步' : '安审进度：未同步 CPP / 已同步 CPP / CPP 安审中 / 可质检下单 / 安审不通过。安审通过后系统自动提交质检，状态变为「待质检」';
+  return '<span class="m-pill h5 ' + t[0] + '"' + hot('cpp-pill-' + f.v.id) + act('openQc', f.v.id) + ' style="margin-right:6px;white-space:nowrap;flex:none;cursor:pointer" title="' + E(tip) + '">' + t[1] + '</span>';
+};
+/* 网盘卡片：进入质检流程后，文件名右侧的状态标签换成质检状态 */
+var _fileCardQcB = fileCard;
+fileCard = function(f, i){
+  var h = _fileCardQcB(f, i); var st = qcStateOf(f); if (!st) return h;
+  var L = QC_LABEL[st];
+  return h.replace(/<span class="m-st st-\w+" data-hot="(file-status-\d+)">[^<]*<\/span>/, '<span class="m-st ' + QC_ST_CLS[st] + '" data-hot="$1 qc-pill"' + act('openQc', f.v.id) + ' style="cursor:pointer" title="进入质检流程后，质检状态替代原来的审阅状态。点开看安审与质检进度">' + L[1] + '</span>');
+};
+var _openQcB = A.openQc;
+A.openQc = function(vid){
+  var f = fileById(vid); if (!f) return;
+  var st = qcStateOf(f);
+  if (!st){ var c = cppStateOf(f); S.ui.ctx = null;
+    toast(c === 'fail' ? '安审不通过：原因在「资产同步管理」里看，改好后重新同步' : CPP_LABEL[c][1] + '：要等这一版同步到 CPP、安审通过后才会自动进入待质检');
+    flag('qcOpened'); return; }
+  S.ui.qc = S.ui.qc || {}; if (!S.ui.qc[vid]) S.ui.qc[vid] = st;
+  _openQcB(vid);
+};
+/* 打回返修：这一版可以上传返修版本；撤回结论回到质检中 */
+var _qcSetB = A.qcSet;
+A.qcSet = function(arg){
+  var a = arg.split('|'); var f = fileById(a[0]); var prev = (S.ui.qc || {})[a[0]];
+  _qcSetB(arg);
+  if (f && a[1] === 'back' && f.e.status === 'approved') f.e.status = 'rejected';
+  if (f && a[1] === 'doing' && prev === 'back' && f.e.status === 'rejected') f.e.status = 'approved';
+  if (S.ui.modal && S.ui.modal.type === 'confirm') S.ui.modal = null;
+  S.ui.sdd = false;
+};
+/* 已返修：打回后同一集上传了新版本，旧版本变「已返修」、返修单消失，新版本从待审阅开始 */
+function qcSweep(){
+  var q = S.ui.qc || {};
+  Object.keys(q).forEach(function(vid){
+    if (q[vid] !== 'back') return; var f = fileById(vid); if (!f) return;
+    var newer = f.e.versions.filter(function(x){ return x.id !== vid && (x.time || '') > (f.v.time || ''); })[0];
+    if (!newer) return;
+    q[vid] = 'fixed'; flag('qcFixed');
+    if (f.e.status === 'rejected') f.e.status = 'pending';
+  });
+}
+var _renderQcB = render;
+render = function(){ qcSweep(); return _renderQcB.apply(this, arguments); };
+
+/* 已返修的旧版本：操作都置灰 */
+var QC_FIXED_WHY = '已返修：这一版被新版本替代，到新版本上继续';
+var _ctxMenuQcB = ctxMenu;
+ctxMenu = function(){
+  var h = _ctxMenuQcB(); var c = S.ui.ctx; if (!h || !c || c.type !== 'file') return h;
+  if (qcStateOf(fileById(c.id)) !== 'fixed') return h;
+  ['退回', '定稿', '取消定稿', '归档', '申请删除', '删除'].forEach(function(t){ h = qcGreyLabel(h, t, QC_FIXED_WHY); });
+  return h;
+};
+
+/* 审片页：顶部状态按钮显示质检状态；点开看能做和不能做的；质检在这里打回返修 / 质检通过 */
+function qcOpenCount(e, v){ return e.comments.filter(function(c){ return c.status !== 'resolved' && (!c.vid || c.vid === v.id); }).length; }
+function crText(c){ return typeof c === 'string' ? c : c ? (c.name || c.title || c.ipid || '') : ''; }
+Object.assign(A, {
+  qcAskBack: function(vid){
+    var f = fileById(vid); if (!f) return; S.ui.sdd = false; var n = qcOpenCount(f.e, f.v);
+    S.ui.modal = { type: 'confirm', title: '打回返修', desc: '「' + E(f.v.name) + '」当前有 <b>' + n + '</b> 条批注要改。打回后状态变为「待返修」，所有者、管理员、制作方都会收到通知。', confirm: '打回返修', act: 'qcSet', arg: vid + '|back' };
+  },
+  qcAskPass: function(vid){
+    var f = fileById(vid); if (!f) return; S.ui.sdd = false; var p = S.projects.filter(function(x){ return x.id === f.e.pid; })[0] || {};
+    var bound = p.copyright && p.lang;
+    var hint = bound ? '满足条件时，系统会自动把这一版视频和它的字幕同步到 CPP（版权 ' + E(crText(p.copyright)) + ' · ' + E(crText(p.lang)) + '），同步后不撤回。'
+      : '项目没有绑定版权或视频语言：这一版不会自动同步，需要到「资产同步管理」手动同步。';
+    S.ui.modal = { type: 'confirm', ok: true, title: '质检通过', desc: '确认「' + E(f.v.name) + '」质检通过？通过后状态变为「质检通过」，即最终定稿。', warn: hint, confirm: '质检通过', act: 'qcSet', arg: vid + '|pass' };
+  }
+});
+var _pageReviewQcB = pageReview;
+pageReview = function(){
+  var h = _pageReviewQcB(); var e = ep(); if (!e) return h;
+  var v = viewVer(e); var f = { e: e, v: v }; var st = qcStateOf(f); if (!st) return h;
+  var L = QC_LABEL[st];
+  h = h.replace(/(<span class="d-stpill )st-\w+("[^>]*data-hot="rv-status"[^>]*>)[^<]*/, '$1' + QC_ST_CLS[st] + '$2' + L[1]);
+  var only = '只有本项目的质检能点；要兼任质检，先在项目左栏「质检」面板把自己加进去';
+  var item = function(label, icon, an, why, hk){ return why ? '<div class="dis" data-qclock="1" title="' + E(why) + '">' + ic(icon, 'sm') + label + '</div>' : '<div' + act(an, v.id) + hot(hk) + '>' + ic(icon, 'sm') + label + '</div>'; };
+  var qc = isQc(); var items = '';
+  if (st === 'wait') items = item('开始质检', 'play', 'qcStartHere', qc ? '' : only, 'rv-qc-start');
+  else if (st === 'doing') items = item('打回返修', 'rotate', 'qcAskBack', qc ? '' : only, 'rv-qc-back') + item('质检通过', 'checkCircle', 'qcAskPass', qc ? '' : only, 'rv-qc-pass');
+  else if (st === 'pass' || st === 'back') items = item('设为质检中', 'undo', 'qcUndoHere', qc ? '' : '结论点错了，给出结论的那位质检可以「设为质检中」撤回', 'rv-qc-undo');
+  else if (st === 'fixed') items = '<div class="dis" data-qclock="1" title="' + E(QC_FIXED_WHY) + '">' + ic('layers', 'sm') + '已被新版本替代</div>';
+  h = h.replace(/(<div class="d-dd"[^>]*data-hot="rv-status-dd"[^>]*>)/, '$1' + items);
+  if (st === 'fixed'){ h = qcGreyHot(h, 'rv-sdd-return', QC_FIXED_WHY); h = qcGreyHot(h, 'rv-sdd-approve', QC_FIXED_WHY); h = qcGreyHot(h, 'rv-sdd-unapprove', QC_FIXED_WHY); }
+  return h;
+};
+Object.assign(A, {
+  qcStartHere: function(vid){ S.ui.qc = S.ui.qc || {}; A.qcSet(vid + '|doing'); },
+  qcUndoHere: function(vid){ S.ui.qc = S.ui.qc || {}; A.qcSet(vid + '|doing|undo'); }
+});
+
+/* 项目网盘左栏「质检」面板：添加质检、质检链接管理、质检状态 */
+function qcMembersOf(pid){ S.ui.qcMembers = S.ui.qcMembers || {}; if (!S.ui.qcMembers[pid]) S.ui.qcMembers[pid] = [USERS.reviewer.email]; return S.ui.qcMembers[pid]; }
+function qcLinksOf(pid){ S.ui.qcLinks = S.ui.qcLinks || {}; return S.ui.qcLinks[pid] = S.ui.qcLinks[pid] || []; }
+function qcCounts(pid){ var w = 0, d = 0; eps(pid).forEach(function(e){ e.versions.forEach(function(v){ var s = qcStateOf({ e: e, v: v }); if (s === 'wait') w++; else if (s === 'doing') d++; }); }); return { w: w, d: d }; }
+function sideQcPanel(p){
+  var mem = qcMembersOf(p.id); var n = qcCounts(p.id); var mgr = isManager();
+  var h = '<div class="m-rvp"' + hot('qc-panel') + ' style="margin-top:12px"><div class="h">' + ic('chevD', 'xs') + '质检<span class="c">' + mem.length + '</span>'
+    + (mgr ? '<span style="margin-left:auto;cursor:pointer;display:inline-flex"' + hot('btn-qc-links') + act('openQcLinks', p.id) + ' title="质检链接管理：查看和删除仍有效的链接（所有者、管理员可用）">' + ic('link', 'xs') + '</span>' : '') + '</div>';
+  h += mem.map(function(em){ return person({ name: nameOf(em), email: em }, S.role !== 'reviewer' ? '<span class="lnk" style="font-size:11px;cursor:pointer"' + act('qcRemove', p.id + '|' + em) + ' title="对方正在质检的版本会退回「待质检」，由其他质检接着做">移除</span>' : ''); }).join('');
+  if (!mem.length) h += '<div class="m-hint" style="padding:0 12px 8px">还没有质检。加进来的人能质检这个项目的所有文件，不占团队成员名额。</div>';
+  h += '<div class="m-hint" style="padding:4px 12px 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"' + hot('qc-status-row') + '>质检状态 <span class="m-pill h5 info">待质检 ' + n.w + '</span><span class="m-pill h5 warn">质检中 ' + n.d + '</span></div>';
+  if (S.role !== 'reviewer') h += '<div class="ft"><span class="m-btn" style="width:100%;border-radius:99px;height:32px"' + hot('btn-add-qc') + act('openQcAdd', p.id) + '>' + ic('userPlus', 'sm') + '添加质检</span></div>';
+  return h + '</div>';
+}
+var _sideReviewerPanelQcB = sideReviewerPanel;
+sideReviewerPanel = function(p){ return _sideReviewerPanelQcB(p) + sideQcPanel(p); };
+function qcNewLink(pid){ var d = new Date(); var exp = new Date(d.getTime() + 7 * 864e5); var f = function(x){ return (x.getMonth() + 1) + '-' + x.getDate() + ' ' + ('0' + x.getHours()).slice(-2) + ':' + ('0' + x.getMinutes()).slice(-2); }; var l = { id: id('ql'), made: f(d), exp: f(exp) }; qcLinksOf(pid).unshift(l); return l; }
+Object.assign(A, {
+  openQcAdd: function(pid){ S.ui.modal = { type: 'qcAdd', pid: pid }; S.ui.qcQ = ''; S.ui.qcPick = {}; flag('qcAddOpened'); },
+  qcPickToggle: function(em){ S.ui.qcPick = S.ui.qcPick || {}; if (S.ui.qcPick[em]) delete S.ui.qcPick[em]; else S.ui.qcPick[em] = true; },
+  qcAddDo: function(){ var m = S.ui.modal; var ems = Object.keys(S.ui.qcPick || {}); if (!ems.length) return; var mem = qcMembersOf(m.pid); ems.forEach(function(em){ if (mem.indexOf(em) < 0) mem.push(em); }); var p = S.projects.filter(function(x){ return x.id === m.pid; })[0];
+    S.ui.modal = null; flag('qcAdded'); toast('已添加 ' + ems.length + ' 位质检：对方收到「把你添加为『' + (p ? p.name : '') + '』的质检」通知，项目出现在对方「我的质检」页签里'); },
+  qcCopyLink: function(pid){ var l = qcLinksOf(pid)[0] || qcNewLink(pid); flag('qcLinkCopied'); toast('已复制邀请链接：7 天内有效（到 ' + l.exp + '），对整个项目生效；对方打开并登录后自动成为本项目的质检'); },
+  qcResetLink: function(pid){ var ls = qcLinksOf(pid); ls.length = 0; qcNewLink(pid); toast('已重置邀请链接：旧链接失效，已经通过旧链接进来的人不受影响'); },
+  openQcLinks: function(pid){ if (!isManager()){ toast('质检链接管理：所有者、管理员可用'); return; } S.ui.modal = { type: 'qcLinks', pid: pid }; flag('qcLinksOpened'); },
+  qcDelLink: function(arg){ var a = arg.split('|'); var ls = qcLinksOf(a[0]); for (var i = 0; i < ls.length; i++) if (ls[i].id === a[1]) ls.splice(i, 1); toast('已删除这条链接：打开它不再能加入'); },
+  qcRemove: function(arg){ var a = arg.split('|'); var mem = qcMembersOf(a[0]); var i = mem.indexOf(a[1]); if (i >= 0) mem.splice(i, 1);
+    var q = S.ui.qc || {}; var n = 0; eps(a[0]).forEach(function(e){ e.versions.forEach(function(v){ if (q[v.id] === 'doing'){ q[v.id] = 'wait'; n++; } }); });
+    toast('已移除 ' + nameOf(a[1]) + (n ? '：他正在质检的 ' + n + ' 个版本退回「待质检」，由其他质检接着做' : '')); }
+});
+function qcAddModal(){
+  var m = S.ui.modal; var q = (S.ui.qcQ || '').trim().toLowerCase(); var mem = qcMembersOf(m.pid); var pick = S.ui.qcPick || {};
+  var all = [USERS.maker, USERS.reviewer, USERS.admin, REVIEWER2].concat(CAND);
+  var res = q.length >= 2 ? all.filter(function(u){ return mem.indexOf(u.email) < 0 && (u.name.toLowerCase().indexOf(q) >= 0 || u.email.toLowerCase().indexOf(q) >= 0); }) : [];
+  var rows = q.length < 2 ? '<div class="m-hint">输入至少 2 个字的姓名或邮箱</div>' : res.length ? res.map(function(u, i){ var on = !!pick[u.email];
+      return '<label class="m-person" style="cursor:pointer"' + act('qcPickToggle', u.email) + hot('qc-cand-' + (i + 1)) + '><input type="checkbox"' + (on ? ' checked' : '') + ' style="pointer-events:none;margin-right:8px"><span class="m-av">' + ic('user', 'xs') + '</span><div class="t"><b>' + E(u.name) + '</b><small>' + E(u.email) + '</small></div></label>'; }).join('')
+    : '<div class="m-hint">搜索不到对方？用下面的邀请链接</div>';
+  var n = Object.keys(pick).length; var l = qcLinksOf(m.pid)[0];
+  var body = '<div style="display:grid;gap:12px"><div class="m-input" style="padding:0 0 0 12px"><input class="m-inp bare" placeholder="输入姓名或邮箱搜索" value="' + E(S.ui.qcQ || '') + '" data-bind="ui.qcQ" data-rerender="1"' + hot('qc-search') + '>' + ic('search', 'sm') + '</div>'
+    + '<div style="display:grid;gap:6px;min-height:120px">' + rows + '</div>'
+    + '<div class="m-card" style="padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"' + hot('qc-invite') + '>' + ic('link', 'sm') + '<span>邀请链接 · <b>7 天内有效</b>' + (l ? '（到 ' + l.exp + '）' : '') + '，对整个项目生效</span><span style="flex:1"></span><span class="m-btn"' + hot('btn-qc-copy') + act('qcCopyLink', m.pid) + '>' + ic('share', 'xs') + '复制邀请链接</span><span class="m-btn"' + hot('btn-qc-reset') + act('qcResetLink', m.pid) + ' title="旧链接失效，已经通过旧链接进来的人不受影响">' + ic('rotate', 'xs') + '重置邀请链接</span></div></div>';
+  return backdrop(modal({ icon: 'userPlus', w: 640, title: '添加质检', desc: '搜索能找到对方就直接添加；搜索不到，用邀请链接。加进来的人能质检这个项目的所有文件，不占团队成员名额。',
+    aside: '<span class="m-close"' + act('closeModal') + '>' + ic('x', 'sm') + '</span>', body: body,
+    foot: '<span class="l"></span><span class="m-btn lg"' + act('closeModal') + '>取消</span><span class="m-btn lg pri' + (n ? '' : ' dis') + '"' + hot('btn-qc-add') + (n ? act('qcAddDo') : '') + '>添加' + (n ? ' ' + n + ' 人' : '') + '</span>' }));
+}
+function qcLinksModal(){
+  var m = S.ui.modal; var ls = qcLinksOf(m.pid);
+  var rows = ls.length ? ls.map(function(l){ return '<div class="m-card" style="padding:10px 14px;display:flex;gap:10px;align-items:center">' + ic('link', 'sm') + '<span style="flex:1">质检邀请链接 · 整个项目 <span class="m-hint">' + l.made + ' 创建 · 到 ' + l.exp + ' 有效</span></span><span class="m-btn rej"' + act('qcDelLink', m.pid + '|' + l.id) + '>' + ic('trash', 'xs') + '删除</span></div>'; }).join('')
+    : '<div class="m-hint">没有仍有效的质检链接。在「添加质检」弹窗底部点「复制邀请链接」生成。</div>';
+  return backdrop(modal({ icon: 'link', w: 640, title: '质检链接管理', desc: '查看和删除仍有效的质检邀请链接（所有者、管理员可用）。',
+    aside: '<span class="m-close"' + act('closeModal') + '>' + ic('x', 'sm') + '</span>', body: '<div style="display:grid;gap:10px">' + rows + '</div>' }));
+}
+var _pageEpisodesQcB = pageEpisodes;
+pageEpisodes = function(){
+  var h = _pageEpisodesQcB(); var m = S.ui.modal;
+  if (m && m.type === 'qcAdd') h += qcAddModal();
+  if (m && m.type === 'qcLinks') h += qcLinksModal();
+  return h;
+};
+/* 新手任务 39：「待质检」现在在文件名右侧 */
+GUIDE.forEach(function(g){ if (g.k === '39') g.steps.forEach(function(s){ if (s.hint) s.hint = s.hint.replace('定稿卡片底部显示「<b>待质检</b>」', '定稿卡片文件名右侧显示「<b>待质检</b>」'); }); });
 
 document.addEventListener('DOMContentLoaded', boot);
 
