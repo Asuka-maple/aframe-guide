@@ -556,6 +556,7 @@
 .m-role.OWNER{border-color:rgba(4,133,247,.45);background:rgba(4,133,247,.15);color:#7CC4FF}
 .m-role.ADMIN{border-color:rgba(247,183,80,.45);background:rgba(247,183,80,.35);color:var(--warn)}
 .m-role.REVIEWER{border-color:rgba(23,201,100,.45);background:rgba(23,201,100,.35);color:var(--ok)}
+.m-role.QC{border-color:rgba(168,85,247,.5);background:rgba(168,85,247,.18);color:#c084fc}
 .m-role.PRODUCER{border-color:rgba(4,133,247,.45);background:rgba(4,133,247,.35);color:#7CC4FF}
 .m-role.PRODUCER_SIDE{border-color:rgba(219,59,62,.45);background:rgba(219,59,62,.20);color:#F87171}
 /* 团队看板（team-dashboard.tsx 重画） */
@@ -996,7 +997,7 @@ kbd{font:inherit;font-size:.9em;padding:0 5px;border:1px solid rgba(255,255,255,
 .d-matrix .hd{display:flex;align-items:center;gap:8px;padding:12px 14px;font-size:13px}
 .d-matrix .hd small{color:var(--mu2);font-size:11px}
 .d-matrix .tbl{padding:0 14px 14px;font-size:11px}
-.d-matrix .th,.d-matrix .tr{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(4,minmax(0,1fr));align-items:center;padding:6px 8px;border-bottom:1px solid var(--bd)}
+.d-matrix .th,.d-matrix .tr{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(5,minmax(0,1fr));align-items:center;padding:6px 8px;border-bottom:1px solid var(--bd)}
 .d-matrix .th{color:var(--mu2);font-size:10px}
 .d-matrix .th span,.d-matrix .tr span{display:flex;justify-content:center;align-items:center}
 .d-matrix .th span:first-child,.d-matrix .tr span:first-child{justify-content:flex-start}
@@ -3156,7 +3157,7 @@ introOverlay = function(){
 /* ══ v3 数据层：四身份 / 审批单 / 制片代号与可见范围 / 片源与资产类型 / CPP 交付批次（对齐 staging v1.2.0，2026-09-18 走查）══
    v1、v2 在前两段 <script>，本段全部赋值式覆盖。 */
 STORE_KEY = 'aframe-mock-shell-v7-approvals';
-ROLE_ZH = { OWNER: '所有者(制片人)', ADMIN: '管理员', PRODUCER_SIDE: '制作方', REVIEWER: '审阅者' };
+ROLE_ZH = { OWNER: '所有者(制片人)', ADMIN: '管理员', PRODUCER_SIDE: '制作方', REVIEWER: '审阅者', QC: '质检' };
 ADDABLE_ROLES = ['ADMIN', 'PRODUCER_SIDE'];
 USERS.admin.label = '所有者 / 管理员';
 var APP_VER = 'v1.2.0';
@@ -3662,27 +3663,28 @@ var PERM_CARDS = [
   { role: 'PRODUCER_SIDE', cls: 'ok', terms: '上传类 · 制作类 · <u>新建项目 = 成员开关（默认关）</u> · <u>裁决 / 删除类</u> <b class="ap">需批准</b><small>（可发起，管理层批准后生效）</small> · <u>管理类</u><small>（不可）</small>', tips: { 上传类: '新建正片 · 手动关联版本 · 开始处理 · 开始审阅 · 写批注 / 回复 · 认领批注 · 字幕编辑', 制作类: '编辑项目 · 同步资源给CPP · 编辑正片 · 归档 / 撤销归档；下载原片看团队开关', '裁决 / 删除类': '定稿 / 退回 / 撤销定稿 · 手动改状态 · 删除项目 / 正片', 管理类: '管理成员 / 改身份 · 任命 / 更换管理员 · 邀请链接管理 · 裁决审批单 · 批注完成 / 重开（处理到不到位由审阅方判定）' } },
   { role: 'ADMIN', cls: 'warn', terms: '管理类 · 制作类 · 上传类 · 裁决 / 删除类 · <small>改团队名 · 删除团队 · 移出管理员 · 拨下载开关 一律不可（所有者专属）</small>', tips: { 管理类: '管理成员 / 改身份 · 邀请链接管理 · 裁决审批单；任命 / 更换管理员除外（所有者专属）', 制作类: '编辑项目 · 同步资源给CPP · 编辑正片 · 归档 / 撤销归档 · 手动改状态 · @ 审阅者来看；下载原片看团队开关', 上传类: '新建项目 / 正片 · 手动关联版本 · 开始处理 · 开始审阅 · 写批注 / 回复 · 认领批注 · 批注完成 / 重开 · 字幕编辑', '裁决 / 删除类': '定稿 / 退回 / 撤销定稿 · 删除项目 / 正片 —— 直接生效，不走审批单' } },
   { role: 'OWNER', cls: 'info', terms: '管理类 · 制作类 · 上传类 · 裁决 / 删除类 · <small>所有者专属：改团队名 · 删除团队 · 移出管理员 · 拨「允许下载」开关（管理员也不能拨）</small>', tips: { 管理类: '管理成员 / 改身份 · 任命 / 更换管理员 · 邀请链接管理 · 裁决审批单', 制作类: '编辑项目 · 同步资源给CPP · 编辑正片 · 归档 / 撤销归档 · 手动改状态 · @ 审阅者来看 · 下载原片（不受团队开关限制）', 上传类: '新建项目 / 正片 · 手动关联版本 · 开始处理 · 开始审阅 · 写批注 / 回复 · 认领批注 · 批注完成 / 重开 · 字幕编辑', '裁决 / 删除类': '定稿 / 退回 / 撤销定稿 · 删除项目 / 正片 —— 直接生效，不走审批单' } },
-  { role: 'REVIEWER', cls: 'or', terms: '审阅类 · 裁决 / 删除类 · <u>制作类</u><small>（不可）</small> · <small>由项目内绑定或 @ 获得，不占团队成员名额</small>', tips: { 审阅类: '开始审阅 · 写批注 / 回复 · 批注完成 / 重开 · 字幕编辑', '裁决 / 删除类': '定稿 / 退回 / 撤销定稿 —— 直接裁决，不走审批单', 制作类: '认领批注 · @ 审阅者来看 · 新建 / 编辑 / 删除项目与正片 · 手动关联版本 · 下载原片 · 成员管理 · 审批单' } }
+  { role: 'REVIEWER', cls: 'or', terms: '审阅类 · 裁决 / 删除类 · <u>制作类</u><small>（不可）</small> · <small>由项目内绑定或 @ 获得，不占团队成员名额</small>', tips: { 审阅类: '开始审阅 · 写批注 / 回复 · 批注完成 / 重开 · 字幕编辑', '裁决 / 删除类': '定稿 / 退回 / 撤销定稿 —— 直接裁决，不走审批单', 制作类: '认领批注 · @ 审阅者来看 · 新建 / 编辑 / 删除项目与正片 · 手动关联版本 · 下载原片 · 成员管理 · 审批单' } },
+  { role: 'QC', cls: 'info', terms: '质检类 <b class="ap">本项目质检专属</b><small>（开始质检 · 打回返修 · 质检通过 · 设为质检中撤回；网盘可批量做）</small> · 写批注 · 字幕编辑 · 同步资源给CPP · <small>按项目添加：项目网盘左栏「质检」面板添加，或发 7 天有效的质检邀请链接；不占团队成员名额</small>', tips: { 质检类: '开始质检 · 打回返修 · 质检通过 · 设为质检中（只有给出结论的那位质检能撤回）；所有者 / 管理员 / 制作方要自己质检，也得先把自己加为本项目质检', 批注与字幕: '待质检、质检中时批注和字幕由质检处理，制作方的写批注、编辑 / 上传字幕被锁住', 同步: '质检通过后这一版和字幕自动同步 CPP；不满足条件的质检可进「资产同步管理」手动同步' } }
 ];
-/* 完整权限对照表（teamMatrix.* 原话 + staging 走查逐格）：Y 可 / N 不可 / A 需批准 / S 开关 / T 团队开关 */
+/* 完整权限对照表（teamMatrix.* 原话 + staging 走查逐格）：Y 可 / N 不可 / A 需批准 / S 开关 / T 团队开关 / ? 未核（质检列照 12-17 正式发布的《质检操作说明》，说明里没写到的标未核）*/
 var MATRIX = [
-  ['团队与项目', null], ['管理成员 / 改身份', 'YYNN'], ['任命 / 更换管理员', 'YNNN'], ['新建项目', 'YYSN'], ['编辑项目', 'YYYN'], ['删除项目', 'YYAN'], ['同步资源给CPP', 'YYYN'], ['邀请链接管理', 'YYNN'],
-  ['正片', null], ['新建正片', 'YYYN'], ['编辑正片', 'YYYN'], ['删除正片', 'YYAN'], ['开始审阅', 'YYYY'], ['退回', 'YYAY'], ['开始处理', 'YYYN'], ['定稿', 'YYAY'], ['撤销定稿', 'YYAY'], ['手动改状态', 'YYAN'], ['归档 / 撤销归档', 'YYYN'], ['下载原片', 'YTTN'],
-  ['版本', null], ['手动关联 / 解除关联版本', 'YYYN'],
-  ['批注与字幕', null], ['写批注 / 回复', 'YYYY'], ['认领批注', 'YYYN'], ['批注完成 / 重开', 'YYNY'], ['字幕编辑', 'YYYY'], ['@ 审阅者来看', 'YYYN'],
-  ['审批与分享', null], ['提审批申请', 'NNYN'], ['裁决审批单', 'YYNN']
+  ['团队与项目', null], ['管理成员 / 改身份', 'YYNNN'], ['任命 / 更换管理员', 'YNNNN'], ['新建项目', 'YYSNN'], ['编辑项目', 'YYYN?'], ['删除项目', 'YYANN'], ['同步资源给CPP', 'YYYNY'], ['邀请链接管理', 'YYNNN'],
+  ['正片', null], ['新建正片', 'YYYN?'], ['编辑正片', 'YYYN?'], ['删除正片', 'YYAN?'], ['开始审阅', 'YYYY?'], ['退回', 'YYAY?'], ['开始处理', 'YYYN?'], ['定稿', 'YYAY?'], ['撤销定稿', 'YYAY?'], ['手动改状态', 'YYAN?'], ['归档 / 撤销归档', 'YYYN?'], ['下载原片', 'YTTN?'],
+  ['版本', null], ['手动关联 / 解除关联版本', 'YYYN?'],
+  ['批注与字幕', null], ['写批注 / 回复', 'YYYYY'], ['认领批注', 'YYYN?'], ['批注完成 / 重开', 'YYNY?'], ['字幕编辑', 'YYYYY'], ['@ 审阅者来看', 'YYYN?'],
+  ['质检', null], ['添加质检（项目左栏「质检」面板）', 'YYY?N'], ['质检链接管理', 'YY??N'], ['开始质检 / 打回返修 / 质检通过', 'NNNNY'], ['设为质检中（撤回结论）', 'NNNNY'], ['审批与分享', null], ['提审批申请', 'NNYNN'], ['裁决审批单', 'YYNNN']
 ];
-function myTeamRole(){ var m = myMember(); return S.role === 'reviewer' ? 'REVIEWER' : m ? m.role : 'OWNER'; }
+function myTeamRole(){ var m = myMember(); return (S.role === 'reviewer' && S.ui.qcHat) ? 'QC' : S.role === 'reviewer' ? 'REVIEWER' : m ? m.role : 'OWNER'; }
 function roleBadge(r){ return '<span class="m-role ' + r + '">' + ROLE_ZH[r] + '</span>'; }
 function permsView(t){
   var mine = myTeamRole(); var meCard = PERM_CARDS.filter(function(c){ return c.role === mine; })[0];
-  var scope = { OWNER: '团队内全部权限', ADMIN: '团队内全部权限', PRODUCER_SIDE: '制作、批注与字幕', REVIEWER: '审阅与判定' }[mine];
-  var ability = { OWNER: '可管理成员 · 可拨团队开关', ADMIN: '可管理成员 · 可裁决审批单', PRODUCER_SIDE: '可制作与字幕 · 可提审批申请', REVIEWER: '可定稿 · 可退回' }[mine];
+  var scope = { OWNER: '团队内全部权限', ADMIN: '团队内全部权限', PRODUCER_SIDE: '制作、批注与字幕', REVIEWER: '审阅与判定', QC: '本项目质检' }[mine];
+  var ability = { OWNER: '可管理成员 · 可拨团队开关', ADMIN: '可管理成员 · 可裁决审批单', PRODUCER_SIDE: '可制作与字幕 · 可提审批申请', REVIEWER: '可定稿 · 可退回', QC: '可开始质检 · 打回返修 · 质检通过' }[mine];
   var head = '<div class="d-permhead"' + hot('perm-head') + '><b>' + E(me().name) + '</b>' + roleBadge(mine) + '<span>' + scope + '</span><span class="r">' + ability + '</span></div>';
-  var cards = '<div class="m-card d-permcards"' + hot('perm-cards') + '><div class="m-lab">各身份权限</div>' + PERM_CARDS.map(function(c){ return '<div class="row' + (c.role === mine ? ' me' : '') + '">' + roleBadge(c.role) + (c.role === mine ? '<span class="m-pill h5 info" style="background:var(--ac);color:#fff;border-color:var(--ac)">当前身份</span>' : '') + '<div class="terms" title="' + E(Object.keys(c.tips).map(function(k){ return k + '：' + c.tips[k]; }).join('\n')) + '">' + c.terms + '</div></div>'; }).join('') + '<div class="m-hint" style="padding:6px 4px 0">「审阅者」不占团队成员名额：他由项目 / 文件页的「添加审阅者 · @ 审阅者来看」按项目或单集授予。</div></div>';
-  var cell = function(ch){ return ch === 'Y' ? '<span class="ok">' + ic('check', 'xs') + '</span>' : ch === 'N' ? '<span class="no">—</span>' : ch === 'A' ? '<span class="m-pill h5 or" title="本人不能直接做：点下去是「申请」，由所有者 / 管理员裁决后生效。">需批准</span>' : ch === 'S' ? '<span class="m-pill h5 info" title="由成员级「新建项目」开关决定，默认关。在「修改身份」弹窗里按人拨。">开关</span>' : '<span class="m-pill h5" title="由团队的「允许下载」开关决定，默认关；只有所有者不受该开关限制。开关只有所有者能拨。">团队开关</span>'; };
-  var colIdx = { OWNER: 0, ADMIN: 1, PRODUCER_SIDE: 2, REVIEWER: 3 }[mine];
-  var matrix = '<div class="m-card d-matrix' + (S.ui.matrixOpen ? ' open' : '') + '"><div class="hd"' + hot('perm-matrix') + act('toggleMatrix') + ' style="cursor:pointer">' + ic(S.ui.matrixOpen ? 'chevU' : 'chevD', 'sm') + '<b>完整权限对照表</b><small>逐项 · 默认' + (S.ui.matrixOpen ? '展开' : '收起') + '</small></div>' + (S.ui.matrixOpen ? '<div class="tbl"><div class="th"><span>操作</span>' + ['OWNER', 'ADMIN', 'PRODUCER_SIDE', 'REVIEWER'].map(function(r, i){ return '<span class="' + (i === colIdx ? 'me' : '') + '">' + roleBadge(r) + '</span>'; }).join('') + '</div>' + MATRIX.map(function(row){ return row[1] == null ? '<div class="grp">' + row[0] + '</div>' : '<div class="tr"><span>' + row[0] + '</span>' + row[1].split('').map(function(ch, i){ return '<span class="' + (i === colIdx ? 'me' : '') + '">' + cell(ch) + '</span>'; }).join('') + '</div>'; }).join('') + '</div>' : '') + '</div>';
+  var cards = '<div class="m-card d-permcards"' + hot('perm-cards') + '><div class="m-lab">各身份权限</div>' + PERM_CARDS.map(function(c){ return '<div class="row' + (c.role === mine ? ' me' : '') + '">' + roleBadge(c.role) + (c.role === mine ? '<span class="m-pill h5 info" style="background:var(--ac);color:#fff;border-color:var(--ac)">当前身份</span>' : '') + '<div class="terms" title="' + E(Object.keys(c.tips).map(function(k){ return k + '：' + c.tips[k]; }).join('\n')) + '">' + c.terms + '</div></div>'; }).join('') + '<div class="m-hint" style="padding:6px 4px 0">「审阅者」不占团队成员名额：他由项目 / 文件页的「添加审阅者 · @ 审阅者来看」按项目或单集授予。「质检」同样不占名额：在项目网盘左栏「质检」面板按项目添加（或发 7 天有效的邀请链接），不能在团队里设固定名单。</div></div>';
+  var cell = function(ch){ return ch === 'Y' ? '<span class="ok">' + ic('check', 'xs') + '</span>' : ch === 'N' ? '<span class="no">—</span>' : ch === 'A' ? '<span class="m-pill h5 or" title="本人不能直接做：点下去是「申请」，由所有者 / 管理员裁决后生效。">需批准</span>' : ch === '?' ? '<span class="no" title="正式发布的《质检操作说明》没写到，未在正式环境核">未核</span>' : ch === 'S' ? '<span class="m-pill h5 info" title="由成员级「新建项目」开关决定，默认关。在「修改身份」弹窗里按人拨。">开关</span>' : '<span class="m-pill h5" title="由团队的「允许下载」开关决定，默认关；只有所有者不受该开关限制。开关只有所有者能拨。">团队开关</span>'; };
+  var colIdx = { OWNER: 0, ADMIN: 1, PRODUCER_SIDE: 2, REVIEWER: 3, QC: 4 }[mine];
+  var matrix = '<div class="m-card d-matrix' + (S.ui.matrixOpen ? ' open' : '') + '"><div class="hd"' + hot('perm-matrix') + act('toggleMatrix') + ' style="cursor:pointer">' + ic(S.ui.matrixOpen ? 'chevU' : 'chevD', 'sm') + '<b>完整权限对照表</b><small>逐项 · 默认' + (S.ui.matrixOpen ? '展开' : '收起') + '</small></div>' + (S.ui.matrixOpen ? '<div class="tbl"><div class="th"><span>操作</span>' + ['OWNER', 'ADMIN', 'PRODUCER_SIDE', 'REVIEWER', 'QC'].map(function(r, i){ return '<span class="' + (i === colIdx ? 'me' : '') + '">' + roleBadge(r) + '</span>'; }).join('') + '</div>' + MATRIX.map(function(row){ return row[1] == null ? '<div class="grp">' + row[0] + '</div>' : '<div class="tr"><span>' + row[0] + '</span>' + row[1].split('').map(function(ch, i){ return '<span class="' + (i === colIdx ? 'me' : '') + '">' + cell(ch) + '</span>'; }).join('') + '</div>'; }).join('') + '</div>' : '') + '</div>';
   return '<div class="d-perms">' + head + cards + matrix + '</div>';
 }
 pageTeam = function(){
