@@ -6050,6 +6050,35 @@ introOverlay = function(){
   return h.replace('带「本版新增 / 本版有更新」标记的是相对 10 月 23 日版有变化的动线。', '带「本版新增 / 本版有更新」标记的是相对 10 月 30 日版有变化的动线。');
 };
 
+
+/* ══ v9（对齐 2026-12-17 正式环境）：网盘多选 批量归档 / 导出批注；定稿卡片显示 CPP 安审进度（安审通过自动进待质检） ══ */
+Object.assign(A, {
+  bulkArchive: function(){ var ids = fselIds(); if (!ids.length) return; var n = 0;
+    ids.forEach(function(id){ var f = fileById(id); if (!f || f.v.archived) return; f.v.archived = true; if (f.v.cur){ f.v.cur = false; var rest = f.e.versions.filter(function(x){ return !x.archived; }); if (rest.length) rest[rest.length - 1].cur = true; } n++; });
+    S.ui.fsel = {}; flag('archived'); toast('已归档 ' + n + ' 项：收进「已归档归集」，在那里右键可取消归档'); },
+  bulkExportCmt: function(){ var n = fselIds().length; if (!n) return; flag('exportCmt'); toast('已开始导出 ' + n + ' 份视频的批注：后台打包，右上角「我的导出」看进度，打好自动下载'); }
+});
+var _pageEpisodesV9 = pageEpisodes;
+pageEpisodes = function(){
+  var h = _pageEpisodesV9();
+  if (h.indexOf('data-hot="sel-bar"') < 0) return h;
+  var n = fselIds().length;
+  var add = (S.role === 'reviewer' ? '' : '<span class="lnk"' + hot('sel-archive') + act('bulkArchive') + ' title="归档这 ' + n + ' 项（12-10 新增）">' + ic('archive', 'xs') + '归档</span>')
+    + '<span class="lnk"' + hot('sel-export') + act('bulkExportCmt') + ' title="把这 ' + n + ' 份视频的批注导出（12-10 新增）">' + ic('download', 'xs') + '导出批注</span>';
+  return h.replace('<span class="lnk dg dis"', add + '<span class="lnk dg dis"');
+};
+function cppReviewPill(f){
+  if (f.e.status !== 'approved' || !f.v.cur) return '';
+  var st = syncStateOf(f.v.id);
+  var t = st === 'synced' ? ['ok', '安审通过 · 已自动进待质检'] : st ? ['info', 'CPP 安审中'] : ['', '未同步 CPP'];
+  return '<span class="m-pill h5 ' + t[0] + '" style="margin-right:6px;white-space:nowrap;flex:none" title="定稿的短剧原片同步 CPP 后在这里看安审进度：未同步 CPP / 已同步 CPP / CPP 安审中 / 可质检下单 / 安审不通过（标红并发通知）。安审一通过就自动进「待质检」，不用手动提交。">' + t[1] + '</span>';
+}
+var _fileCardV9 = fileCard;
+fileCard = function(f, i){
+  var h = _fileCardV9(f, i); var pill = cppReviewPill(f);
+  return pill ? h.replace('<div class="ft"><span>待处理批注', '<div class="ft">' + pill + '<span>待处理批注') : h;
+};
+
 document.addEventListener('DOMContentLoaded', boot);
 
 </script>
